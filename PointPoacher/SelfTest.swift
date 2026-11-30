@@ -1,0 +1,103 @@
+// Point Poacher iPhone app v1.0.0 - SelfTest.swift
+// Only runs when the build machine starts the app with -ppSelfTest. It walks the first steps a new user takes and writes
+// what it found to files the build machine reads back and puts in the build report:
+//   stage1.json  the app page has loaded: version, bridge present, sign-in card showing, any page errors
+//   stage2.json  Sign in was tapped: the Premier League page opened, with its email and password boxes
+//   stage3.json  Back was tapped on that page: the app page loaded again, sign-in card showing
+// Between stages it waits a few seconds so the build machine can take a screenshot of each one.
+import UIKit
+import WebKit
+
+enum SelfTest {
+    static var appLoads = 0
+    static let dir: URL = {
+        let d = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("selftest")
+        try? FileManager.default.createDirectory(at: d, withIntermediateDirectories: true)
+        return d
+    }()
+
+    static let errorCatcher = """
+    (function(){
+      window.__ppErrs = [];
+      window.addEventListener('error', function(e){ try { window.__ppErrs.push(String(e.message) + ' @' + String(e.filename || '').split('/').pop() + ':' + e.lineno); } catch(_) {} });
+      window.addEventListener('unhandledrejection', function(e){ try { window.__ppErrs.push('promise: ' + String(e.reason && (e.reason.message || e.reason))); } catch(_) {} });
+    })();
+    """
+
+    static let pageReport = """
+    (function(){
+      function shown(id){ var e = document.getElementById(id); if (!e) return 'missing';
+        var r = e.getBoundingClientRect(); return (getComputedStyle(e).display !== 'none' && r.width > 0 && r.height > 0) ? 'shown' : 'hidden'; }
+      return JSON.stringify({
+        build: String(window._ppBuild || ''),
+        href: location.href,
+        nativeApp: !!window.NativeApp,
+        nativeAppPlatform: window.NativeApp ? String(window.NativeApp.platform || '') : '',
+        appVersionSeen: window.NativeApp ? window.NativeApp.getAppVersion() : '',
+        signInPanel: shown('syncSetupView'),
+        signInButton: shown('loginBtn'),
+        teamIdBox: shown('manualTeamIdInput'),
+        signInNativeTest: typeof window._ppSignInNative === 'function' ? window._ppSignInNative() : null,
+        viewport: innerWidth + 'x' + innerHeight,
+        bodyChars: document.body ? document.body.innerText.length : 0,
+        errors: (window.__ppErrs || []).slice(0, 25)
+      });
+    })();
+    """
+
+    static let plReport = """
+    (function(){
+      return JSON.stringify({
+        host: location.host,
+        title: document.title,
+        emailBox: !!document.querySelector('input[type=email],input[name=username],input[name=email],input[autocomplete=username],input[autocomplete=email]'),
+        passwordBox: !!document.querySelector('input[type=password]'),
+        bodyChars: document.body ? document.body.innerText.length : 0
+      });
+    })();
+    """
+
+    static func begin(_ vc: AppViewController) {
+        try? FileManager.default.removeItem(at: dir)
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        write("started.json", "{\"at\":\"\(Date())\"}")
+    }
+
+    static func write(_ name: String, _ text: String) {
+        try? text.write(to: dir.appendingPathComponent(name), atomically: true, encoding: .utf8)
+    }
+
+    static func after(_ s: Double, _ f: @escaping () -> Void) { DispatchQueue.main.asyncAfter(deadline: .now() + s, execute: f) }
+
+    static func pageLoaded(_ vc: AppViewController) {
+        appLoads += 1
+        let n = appLoads
+        if n > 2 { return }
+        after(12) {
+            vc.webView.evaluateJavaScript(pageReport) { r, e in
+                write(n == 1 ? "stage1.json" : "stage3.json", (r as? String) ?? "{\"error\":\"\(String(describing: e))\"}")
+                if n == 1 {
+                    // tap Sign in the way the page does it (the card's button calls addAccount())
+                    after(6) { vc.webView.evaluateJavaScript("addAccount()", completionHandler: nil) }
+                } else {
+                    after(6) { write("done.json", "{\"ok\":true}") }
+                }
+            }
+        }
+    }
+
+    static func signInShown(_ s: SignInViewController) {
+        after(14) {
+            guard let wv = s.webView else { write("stage2.json", "{\"error\":\"no sign-in page\"}"); return }
+            wv.evaluateJavaScript(plReport) { r, e in
+                write("stage2.json", (r as? String) ?? "{\"error\":\"\(String(describing: e))\"}")
+                after(6) {
+                    // tap Back
+                    s.dismiss(animated: true) { s.onCancel?() }
+                }
+            }
+        }
+    }
+
+    static func received(_ vc: AppViewController, _ body: [String: Any]) {}
+}

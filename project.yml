@@ -1,0 +1,43 @@
+# Point Poacher iPhone app - project description for XcodeGen (the Mac build turns this into an Xcode project).
+name: PointPoacher
+options:
+  bundleIdPrefix: com.pointpoacher
+  deploymentTarget:
+    iOS: "15.0"
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "1.0.0"
+    CURRENT_PROJECT_VERSION: "1"
+targets:
+  PointPoacher:
+    type: application
+    platform: iOS
+    scheme: {}
+    sources:
+      - PointPoacher
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.pointpoacher.app
+        PRODUCT_NAME: PointPoacher
+        TARGETED_DEVICE_FAMILY: "1"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        GENERATE_INFOPLIST_FILE: NO
+        INFOPLIST_FILE: PointPoacher/Info.plist
+        CODE_SIGNING_ALLOWED: NO
+    info:
+      path: PointPoacher/Info.plist
+      properties:
+        CFBundleDisplayName: Point Poacher
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LSRequiresIPhoneOS: true
+        UIRequiresFullScreen: true
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        UIStatusBarStyle: UIStatusBarStyleLightContent
+        UIViewControllerBasedStatusBarAppearance: true
+        UILaunchScreen:
+          UIColorName: LaunchBackground
+          UIImageName: LaunchMark
+          UIImageRespectsSafeAreaInsets: true
+        ITSAppUsesNonExemptEncryption: false

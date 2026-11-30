@@ -1,0 +1,94 @@
+# Point Poacher iPhone app - build and test on a simulated iPhone (workflow v1).
+# Runs on GitHub's Mac machines, free because this project is public. No Apple account or signing is needed for a
+# simulator build. The report at the end of each run has screenshots, the self-test results and the app for a simulator.
+name: iPhone build
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: iphone-build
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Tools
+        run: |
+          brew install xcodegen
+          xcodebuild -version
+
+      - name: Make the Xcode project
+        run: xcodegen generate
+
+      - name: Build for the simulator
+        run: |
+          set -o pipefail
+          xcodebuild -project PointPoacher.xcodeproj -scheme PointPoacher -configuration Debug \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO build | tee build.log | grep -E "error:|warning:|BUILD" || true
+          test -d build/Build/Products/Debug-iphonesimulator/PointPoacher.app
+
+      - name: Run it on a simulated iPhone
+        run: |
+          set -e
+          UDID=$(xcrun simctl list devices available -j | python3 -c '
+          import json,sys,re
+          d=json.load(sys.stdin)["devices"]
+          best=None
+          for rt,devs in d.items():
+              if "iOS" not in rt: continue
+              v=tuple(int(x) for x in re.findall(r"\d+", rt.split("iOS")[-1])[:2])
+              for x in devs:
+                  if re.fullmatch(r"iPhone \d+( Pro)?", x["name"]):
+                      k=(v,x["name"])
+                      if best is None or k>best[0]: best=(k,x["udid"])
+          print(best[1])')
+          echo "Simulator: $UDID"
+          xcrun simctl list devices | grep "$UDID"
+          xcrun simctl boot "$UDID"
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl status_bar "$UDID" override --time 9:41 --batteryLevel 100 --cellularBars 4 || true
+          xcrun simctl install "$UDID" build/Build/Products/Debug-iphonesimulator/PointPoacher.app
+          mkdir -p report
+          xcrun simctl launch "$UDID" com.pointpoacher.app -ppSelfTest
+          sleep 2
+          xcrun simctl io "$UDID" screenshot report/0-startup.png
+          DATA=$(xcrun simctl get_app_container "$UDID" com.pointpoacher.app data)/Documents/selftest
+          for stage in stage1 stage2 stage3 done; do
+            for i in $(seq 1 120); do
+              [ -f "$DATA/$stage.json" ] && break
+              sleep 1
+            done
+            if [ -f "$DATA/$stage.json" ]; then
+              [ "$stage" != done ] && xcrun simctl io "$UDID" screenshot "report/${stage#stage}-$stage.png"
+            else
+              echo "Timed out waiting for $stage"
+              break
+            fi
+          done
+          cp "$DATA"/*.json report/ 2>/dev/null || true
+          xcrun simctl spawn "$UDID" log show --last 5m --predicate 'process == "PointPoacher"' --style compact > report/app-log.txt 2>/dev/null || true
+
+      - name: Check the results
+        run: python3 .github/check_selftest.py report
+
+      - name: Pack the simulator app
+        if: always()
+        run: |
+          if [ -d build/Build/Products/Debug-iphonesimulator/PointPoacher.app ]; then
+            (cd build/Build/Products/Debug-iphonesimulator && zip -qr "$GITHUB_WORKSPACE/report/PointPoacher-simulator.zip" PointPoacher.app)
+          fi
+          cp build.log report/ 2>/dev/null || true
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: iphone-report
+          path: report

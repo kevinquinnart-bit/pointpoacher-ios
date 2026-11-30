@@ -1,4 +1,4 @@
-// Point Poacher iPhone app v1.0.1 - SelfTest.swift
+// Point Poacher iPhone app v1.0.2 - SelfTest.swift
 // Only runs when the build machine starts the app with -ppSelfTest. It walks the first steps a new user takes and writes
 // what it found to files the build machine reads back and puts in the build report:
 //   stage1.json  the app page has loaded: version, bridge present, sign-in card showing, any page errors
@@ -95,18 +95,27 @@ enum SelfTest {
         }
     }
 
+    /// v1.0.2: waits for the Premier League page the way a person would, up to 60 seconds, instead of a fixed 14.
+    /// On 30 Nov one run found the page still loading at 14 seconds (blank, spinner turning) and failed the check.
     static func signInShown(_ s: SignInViewController) {
-        after(14) {
+        let start = Date()
+        func look() {
             guard let wv = s.webView else { write("stage2.json", "{\"error\":\"no sign-in page\"}"); return }
             wv.evaluateJavaScript(plReport) { r, e in
-                snap("stage2.png")
-                write("stage2.json", (r as? String) ?? "{\"error\":\"\(String(describing: e))\"}")
-                after(6) {
-                    // tap Back
-                    s.dismiss(animated: true) { s.onCancel?() }
+                let text = (r as? String) ?? "{\"error\":\"\(String(describing: e))\"}"
+                let waited = Int(Date().timeIntervalSince(start))
+                if !text.contains("\"passwordBox\":true") && waited < 60 { after(2) { look() }; return }
+                after(3) {   // let the page settle before its picture is taken
+                    snap("stage2.png")
+                    write("stage2.json", text.replacingOccurrences(of: "{\"host\"", with: "{\"waitedSeconds\":\(waited),\"host\""))
+                    after(6) {
+                        // tap Back
+                        s.dismiss(animated: true) { s.onCancel?() }
+                    }
                 }
             }
         }
+        after(4) { look() }
     }
 
     static func received(_ vc: AppViewController, _ body: [String: Any]) {}

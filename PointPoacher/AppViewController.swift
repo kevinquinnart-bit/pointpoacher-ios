@@ -1,4 +1,4 @@
-// Point Poacher iPhone app v1.0.0 - AppViewController.swift
+// Point Poacher iPhone app v1.0.1 - AppViewController.swift
 // The app: one full-screen web view showing https://app.pointpoacher.com, plus the same "NativeApp" bridge the
 // Android app gives the page (MainActivity.kt addJavascriptInterface), so sign-in, account switching and renewal work
 // the same way. Every screen, wording and fix lives on the server, so changes there show here with no new build.
@@ -11,6 +11,8 @@ import WebKit
 
 let APP_URL = "https://app.pointpoacher.com"
 let PP_BG = UIColor(red: 0x0E / 255.0, green: 0x3B / 255.0, blue: 0x22 / 255.0, alpha: 1)
+/// v1.0.1: the bars above and below the page, the same dark colour as the Android app's (MainActivity.kt SYS_BAR #0e1620)
+let PP_SYS_BAR = UIColor(red: 0x0E / 255.0, green: 0x16 / 255.0, blue: 0x20 / 255.0, alpha: 1)
 
 /// Stops the web view holding on to the screen that owns it.
 final class WeakHandler: NSObject, WKScriptMessageHandler {
@@ -32,36 +34,39 @@ final class AppViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
     private var refreshing = false
     let selfTest = ProcessInfo.processInfo.arguments.contains("-ppSelfTest")
 
-    override var preferredStatusBarStyle: UIStatusBarStyle {
-        switch Store.shared.str("pp_theme") {
-        case "light": return .darkContent
-        case "dark": return .lightContent
-        default: return traitCollection.userInterfaceStyle == .dark ? .lightContent : .darkContent
-        }
-    }
+    // v1.0.1: the status bar always sits on the dark bar, so its time and icons are always white (as on Android)
+    override var preferredStatusBarStyle: UIStatusBarStyle { .lightContent }
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        view.backgroundColor = PP_BG
+        view.backgroundColor = PP_SYS_BAR
         let cfg = WKWebViewConfiguration()
         cfg.websiteDataStore = .default()
         cfg.allowsInlineMediaPlayback = true
         cfg.mediaTypesRequiringUserActionForPlayback = []
         cfg.userContentController.add(WeakHandler(self), name: "pp")
         let wv = WKWebView(frame: view.bounds, configuration: cfg)
-        wv.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         wv.navigationDelegate = self
         wv.uiDelegate = self
         wv.isOpaque = false
         wv.backgroundColor = PP_BG
         wv.scrollView.backgroundColor = PP_BG
-        wv.scrollView.contentInsetAdjustmentBehavior = .never   // the page lays itself out round the notch (viewport-fit=cover)
+        wv.scrollView.contentInsetAdjustmentBehavior = .never
         wv.scrollView.bounces = false
         wv.scrollView.pinchGestureRecognizer?.isEnabled = false  // no zooming, as on Android
         wv.allowsBackForwardNavigationGestures = false
         wv.allowsLinkPreview = false
         if #available(iOS 16.4, *) { wv.isInspectable = selfTest }
         view.addSubview(wv)
+        // v1.0.1: the page sits between the status bar and the home bar, as it does between Android's two system bars.
+        // Drawn under the status bar (v1.0.0) the sign-in sheet's title ran under the camera cut-out.
+        wv.translatesAutoresizingMaskIntoConstraints = false
+        NSLayoutConstraint.activate([
+            wv.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
+            wv.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor),
+            wv.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            wv.trailingAnchor.constraint(equalTo: view.trailingAnchor)
+        ])
         webView = wv
         NotificationCenter.default.addObserver(self, selector: #selector(onResume),
                                                name: UIApplication.willEnterForegroundNotification, object: nil)
@@ -298,7 +303,7 @@ final class AppViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
 
     override func traitCollectionDidChange(_ previous: UITraitCollection?) {
         super.traitCollectionDidChange(previous)
-        eval("window.__ppNight=\(traitCollection.userInterfaceStyle == .dark ? "true" : "false")")
+        eval("window.__ppNight=\(traitCollection.userInterfaceStyle == .dark ? "true" : "false");try{window._ppPhoneThemeChanged&&window._ppPhoneThemeChanged()}catch(e){}")
         setNeedsStatusBarAppearanceUpdate()
     }
 

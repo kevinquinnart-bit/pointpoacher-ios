@@ -1,10 +1,11 @@
-// Point Poacher iPhone app v1.0.0 - SelfTest.swift
+// Point Poacher iPhone app v1.0.1 - SelfTest.swift
 // Only runs when the build machine starts the app with -ppSelfTest. It walks the first steps a new user takes and writes
 // what it found to files the build machine reads back and puts in the build report:
 //   stage1.json  the app page has loaded: version, bridge present, sign-in card showing, any page errors
 //   stage2.json  Sign in was tapped: the Premier League page opened, with its email and password boxes
 //   stage3.json  Back was tapped on that page: the app page loaded again, sign-in card showing
-// Between stages it waits a few seconds so the build machine can take a screenshot of each one.
+// v1.0.1: each stage also saves its own picture of the screen (stageN.png). The build machine's own screenshots
+// stopped changing after the first one on 30 Nov, so they could not show the later stages.
 import UIKit
 import WebKit
 
@@ -67,6 +68,13 @@ enum SelfTest {
         try? text.write(to: dir.appendingPathComponent(name), atomically: true, encoding: .utf8)
     }
 
+    /// A picture of the whole screen as the app draws it, saved before the stage's results so both are there together.
+    static func snap(_ name: String) {
+        guard let w = UIApplication.shared.windows.first(where: { $0.isKeyWindow }) ?? UIApplication.shared.windows.first else { return }
+        let img = UIGraphicsImageRenderer(bounds: w.bounds).image { _ in _ = w.drawHierarchy(in: w.bounds, afterScreenUpdates: true) }
+        try? img.pngData()?.write(to: dir.appendingPathComponent(name))
+    }
+
     static func after(_ s: Double, _ f: @escaping () -> Void) { DispatchQueue.main.asyncAfter(deadline: .now() + s, execute: f) }
 
     static func pageLoaded(_ vc: AppViewController) {
@@ -75,6 +83,7 @@ enum SelfTest {
         if n > 2 { return }
         after(12) {
             vc.webView.evaluateJavaScript(pageReport) { r, e in
+                snap(n == 1 ? "stage1.png" : "stage3.png")
                 write(n == 1 ? "stage1.json" : "stage3.json", (r as? String) ?? "{\"error\":\"\(String(describing: e))\"}")
                 if n == 1 {
                     // tap Sign in the way the page does it (the card's button calls addAccount())
@@ -90,6 +99,7 @@ enum SelfTest {
         after(14) {
             guard let wv = s.webView else { write("stage2.json", "{\"error\":\"no sign-in page\"}"); return }
             wv.evaluateJavaScript(plReport) { r, e in
+                snap("stage2.png")
                 write("stage2.json", (r as? String) ?? "{\"error\":\"\(String(describing: e))\"}")
                 after(6) {
                     // tap Back

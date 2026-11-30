@@ -1,4 +1,4 @@
-# Point Poacher iPhone app - reads the self-test files and writes a plain report on the build page (v2).
+# Point Poacher iPhone app - reads the self-test files and writes a plain report on the build page (v3).
 # Fails the build if any check fails.
 import json, os, sys
 

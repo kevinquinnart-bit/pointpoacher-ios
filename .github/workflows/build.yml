@@ -1,4 +1,4 @@
-# Point Poacher iPhone app - build and test on a simulated iPhone (workflow v2).
+# Point Poacher iPhone app - build and test on a simulated iPhone (workflow v3).
 # Runs on GitHub's Mac machines, free because this project is public. No Apple account or signing is needed for a
 # simulator build. The report at the end of each run has screenshots, the self-test results and the app for a simulator.
 name: iPhone build
@@ -19,7 +19,8 @@ jobs:
       - run: echo "GitHub Actions runs in this project"
 
   build:
-    runs-on: macos-14
+    # Intel Mac: GitHub says its Apple-chip Macs have long queues (a 15-minute wait timed out on 30 Nov)
+    runs-on: macos-15-intel
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4

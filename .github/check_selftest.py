@@ -1,4 +1,4 @@
-# Point Poacher iPhone app - reads the self-test files and writes a plain report on the build page (v1).
+# Point Poacher iPhone app - reads the self-test files and writes a plain report on the build page (v2).
 # Fails the build if any check fails.
 import json, os, sys
 
@@ -30,6 +30,8 @@ lines += ["", f"**{passed} of {len(checks)} passed.** Live app version seen: {s1
           "Raw results:", "```", json.dumps({"stage1": s1, "stage2": s2, "stage3": s3}, indent=1)[:6000], "```"]
 text = "\n".join(lines)
 print(text)
+with open(os.path.join(d, "summary.md"), "w") as f:
+    f.write(text + "\n")
 summ = os.environ.get("GITHUB_STEP_SUMMARY")
 if summ:
     with open(summ, "a") as f:

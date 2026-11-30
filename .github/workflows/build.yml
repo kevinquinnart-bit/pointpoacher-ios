@@ -1,4 +1,4 @@
-# Point Poacher iPhone app - build and test on a simulated iPhone (workflow v3).
+# Point Poacher iPhone app - build and test on a simulated iPhone (workflow v4).
 # Runs on GitHub's Mac machines, free because this project is public. No Apple account or signing is needed for a
 # simulator build. The report at the end of each run has screenshots, the self-test results and the app for a simulator.
 name: iPhone build
@@ -7,6 +7,9 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+
+permissions:
+  contents: write
 
 concurrency:
   group: iphone-build
@@ -98,3 +101,30 @@ jobs:
         with:
           name: iphone-report
           path: report
+
+      # The screenshots and results also go on the "report" branch, so they open on a phone with one tap:
+      # https://github.com/kevinquinnart-bit/pointpoacher-ios/blob/report/README.md
+      - name: Publish the report page
+        if: always()
+        run: |
+          set -e
+          mkdir -p /tmp/pub && cd /tmp/pub
+          cp "$GITHUB_WORKSPACE"/report/*.png "$GITHUB_WORKSPACE"/report/*.json "$GITHUB_WORKSPACE"/report/summary.md . 2>/dev/null || true
+          {
+            echo "# iPhone simulator report"
+            echo
+            echo "Run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }} ($(date -u '+%d %b %Y %H:%M UTC'))"
+            echo
+            if [ -f summary.md ]; then grep -E '^\| |^\*\*' summary.md || true; fi
+            echo
+            for f in 0-startup 1-stage1 2-stage2 3-stage3; do
+              case $f in 0-startup) t="Start-up screen";; 1-stage1) t="First screen";; 2-stage2) t="After tapping Sign in";; 3-stage3) t="After tapping Back";; esac
+              if [ -f "$f.png" ]; then printf '### %s\n\n<img src="%s.png" width="300">\n\n' "$t" "$f"; fi
+            done
+          } > README.md
+          git init -q -b report
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -qm "Report for run ${{ github.run_id }}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" report

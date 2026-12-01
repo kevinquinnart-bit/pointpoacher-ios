@@ -1,4 +1,4 @@
-// Point Poacher iPhone app v1.0.4 - SelfTest.swift
+// Point Poacher iPhone app v1.0.5 - SelfTest.swift
 // Only runs when the build machine starts the app with -ppSelfTest. It walks the first steps a new user takes and writes
 // what it found to files the build machine reads back and puts in the build report:
 //   stage1.json  the app page has loaded: version, bridge present, sign-in card showing, any page errors
@@ -6,6 +6,12 @@
 //   stage3.json  Back was tapped on that page: the app page loaded again, sign-in card showing
 //   stage4.json  v1.0.4: the hand-over after a sign-in (a made-up sign-in, so FPL refuses it): the green start-up
 //                screen must lift and the app page must open, not sit on green (Kevin's freeze on 1 Dec)
+// v1.0.5: A REAL SIGN-IN (Kevin, 1 Dec: Appetize's free machine kept dropping, so "we can't see it"). When the build
+//   machine passes a test account (PP_TEST_EMAIL / PP_TEST_PASSWORD, kept as hidden GitHub settings, never in the
+//   project), stage 2 types it into the Premier League page and signs in, and stage 3 is the app opened signed in:
+//   sign-in received, green screen lifted, the team loaded. The typed text is made invisible on screen first. Without
+//   the account it runs the old Back / made-up hand-over stages. Every second the screen is also saved (frames/), and
+//   the build machine turns those into a short film for the report page.
 // v1.0.1: each stage also saves its own picture of the screen (stageN.png). The build machine's own screenshots
 // stopped changing after the first one on 30 Nov, so they could not show the later stages.
 import UIKit
@@ -13,6 +19,42 @@ import WebKit
 
 enum SelfTest {
     static var appLoads = 0
+    static weak var app: AppViewController?
+    static var frameNo = 0
+    static let creds: (String, String)? = {
+        let e = ProcessInfo.processInfo.environment
+        guard let a = e["PP_TEST_EMAIL"], let b = e["PP_TEST_PASSWORD"], !a.isEmpty, !b.isEmpty else { return nil }
+        return (a, b)
+    }()
+    static func jsStr(_ x: String) -> String {
+        guard let d = try? JSONSerialization.data(withJSONObject: [x]), let t = String(data: d, encoding: .utf8) else { return "\"\"" }
+        return String(t.dropFirst().dropLast())
+    }
+    /// Fills the Premier League form: accepts the cookie notice, types the email and password (their text hidden), presses
+    /// the sign-in button once per page. Reports only which boxes and buttons it saw, never what was typed.
+    static func fillJs(_ email: String, _ pass: String) -> String {
+        return """
+        (function(E, P){
+          function vis(el){ if (!el) return false; var r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== 'hidden'; }
+          function setv(el, v){ var d = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value'); d.set.call(el, v); el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); el.dispatchEvent(new Event('blur', { bubbles: true })); }
+          if (!document.getElementById('__ppHide')) { var st = document.createElement('style'); st.id = '__ppHide'; st.textContent = 'input{color:transparent!important;-webkit-text-fill-color:transparent!important;caret-color:transparent!important}'; (document.head || document.documentElement).appendChild(st); }
+          var did = [];
+          var all = [].slice.call(document.querySelectorAll('button,input[type=submit],a[role=button]')).filter(vis);
+          var acc = all.filter(function(x){ return /accept all|accept cookies|^accept$|allow all|agree/i.test((x.innerText || x.value || '').trim()); })[0];
+          if (acc && !window.__ppAcc) { window.__ppAcc = 1; acc.click(); did.push('cookies accepted'); }
+          var ins = [].slice.call(document.querySelectorAll('input')).filter(vis);
+          var em = ins.filter(function(i){ return i.type !== 'password' && i.type !== 'hidden' && i.type !== 'checkbox' && /email|user|login/i.test([i.type, i.name, i.id, i.autocomplete, i.placeholder].join(' ')); })[0];
+          var pw = ins.filter(function(i){ return i.type === 'password'; })[0];
+          if (em && !em.value) { setv(em, E); did.push('email typed'); }
+          if (pw && !pw.value) { setv(pw, P); did.push('password typed'); }
+          var b = all.filter(function(x){ return /sign in|log in|login|continue|next|submit/i.test((x.innerText || x.value || '').trim()); })[0];
+          if (b && ((em && em.value) || (pw && pw.value)) && !window.__ppClicked) { window.__ppClicked = 1; setTimeout(function(){ b.click(); }, 700); did.push('pressed: ' + (b.innerText || b.value || '').trim().slice(0, 24)); }
+          return JSON.stringify({ host: location.host, path: location.pathname, did: did,
+            boxes: ins.map(function(i){ return [i.type, i.name, i.id, i.autocomplete].join('/'); }).slice(0, 8),
+            buttons: all.map(function(x){ return (x.innerText || x.value || '').trim().slice(0, 30); }).slice(0, 8) });
+        })(\(jsStr(email)), \(jsStr(pass)))
+        """
+    }
     static let dir: URL = {
         let d = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("selftest")
         try? FileManager.default.createDirectory(at: d, withIntermediateDirectories: true)
@@ -61,9 +103,17 @@ enum SelfTest {
     """
 
     static func begin(_ vc: AppViewController) {
+        app = vc
         try? FileManager.default.removeItem(at: dir)
-        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        write("started.json", "{\"at\":\"\(Date())\"}")
+        try? FileManager.default.createDirectory(at: dir.appendingPathComponent("frames"), withIntermediateDirectories: true)
+        write("started.json", "{\"at\":\"\(Date())\",\"realSignIn\":\(creds != nil)}")
+        func tick() {
+            if frameNo >= 320 || FileManager.default.fileExists(atPath: dir.appendingPathComponent("done.json").path) { return }
+            frameNo += 1
+            snap(String(format: "frames/f%04d.png", frameNo))
+            after(1) { tick() }
+        }
+        after(1) { tick() }
     }
 
     static func write(_ name: String, _ text: String) {
@@ -82,6 +132,7 @@ enum SelfTest {
     static func pageLoaded(_ vc: AppViewController) {
         appLoads += 1
         let n = appLoads
+        if n == 2 && creds != nil { signedIn(vc); return }   // v1.0.5: the app has opened after the real sign-in
         if n > 3 { return }
         if n == 3 { return }   // stage 4 is timed from the hand-over itself, not from the page finishing (it may never finish)
         after(12) {
@@ -110,7 +161,8 @@ enum SelfTest {
                 if !text.contains("\"passwordBox\":true") && waited < 60 { after(2) { look() }; return }
                 after(3) {   // let the page settle before its picture is taken
                     snap("stage2.png")
-                    write("stage2.json", text.replacingOccurrences(of: "{\"host\"", with: "{\"waitedSeconds\":\(waited),\"host\""))
+                    write("stage2.json", text.replacingOccurrences(of: "{\"host\"", with: "{\"waitedSeconds\":\(waited),\"autoSignIn\":\(creds != nil),\"host\""))
+                    if let c = creds { after(2) { autoFill(s, c.0, c.1, Date(), []) }; return }
                     after(6) {
                         // tap Back
                         s.dismiss(animated: true) { s.onCancel?() }
@@ -136,6 +188,57 @@ enum SelfTest {
                 after(4) { write("done.json", "{\"ok\":true}") }
             }
         }
+    }
+
+    /// v1.0.5: keeps filling and pressing until the sign-in is received, or 120 seconds pass.
+    static func autoFill(_ s: SignInViewController, _ e: String, _ p: String, _ start: Date, _ log: [String]) {
+        let got = app?.steps.contains(where: { $0.contains("Sign-in received") }) ?? false
+        let waited = Date().timeIntervalSince(start)
+        if got || waited > 120 || s.view.window == nil {
+            write("fill.json", jsonText(["signInReceived": got, "seconds": Int(waited), "log": Array(log.suffix(20))]))
+            if !got { write("stage3.json", jsonText(["mode": "signedin", "signedIn": false, "steps": app?.steps ?? []])); after(4) { write("done.json", "{\"ok\":true}") } }
+            return
+        }
+        guard let wv = s.webView else { return }
+        wv.evaluateJavaScript(fillJs(e, p)) { r, _ in
+            var l = log
+            if let t = r as? String, t.contains("\"did\":[\"") { l.append(t) }
+            else if let t = r as? String, l.isEmpty || l.last != t { l.append(t) }
+            after(2) { autoFill(s, e, p, start, l) }
+        }
+    }
+
+    /// v1.0.5: the app after the real sign-in: waits up to 60 seconds for the team to load.
+    static func signedIn(_ vc: AppViewController) {
+        let start = Date()
+        func look() {
+            let js = """
+            JSON.stringify({ build: String(window._ppBuild || ''), href: location.href,
+              signedIn: /^Bearer /.test(localStorage.getItem('fpl_session') || ''),
+              teamIdSet: parseInt(localStorage.getItem('fpl_team_id') || '0', 10) > 0,
+              squadShown: !!(window._currentSquad && window._currentSquad.picks && window._currentSquad.picks.length),
+              errors: (window.__ppErrs || []).slice(0, 25) })
+            """
+            vc.webView.evaluateJavaScript(js) { r, _ in
+                let t = (r as? String) ?? "{}"
+                let waited = Int(Date().timeIntervalSince(start))
+                if !t.contains("\"squadShown\":true") && waited < 60 { after(3) { look() }; return }
+                after(4) {
+                    snap("stage3.png")
+                    var o: [String: Any] = [:]
+                    if let d = t.data(using: .utf8), let j = try? JSONSerialization.jsonObject(with: d) as? [String: Any] { o = j }
+                    o["mode"] = "signedin"; o["waitedSeconds"] = waited; o["coverShowing"] = vc.coverShowing; o["steps"] = vc.steps
+                    write("stage3.json", jsonText(o))
+                    after(10) { write("done.json", "{\"ok\":true}") }   // ten more seconds of film of the app signed in
+                }
+            }
+        }
+        after(5) { look() }
+    }
+
+    static func jsonText(_ o: [String: Any]) -> String {
+        guard let d = try? JSONSerialization.data(withJSONObject: o), let t = String(data: d, encoding: .utf8) else { return "{}" }
+        return t
     }
 
     static func received(_ vc: AppViewController, _ body: [String: Any]) {}

@@ -1,4 +1,4 @@
-# Point Poacher iPhone app - reads the self-test files and writes a plain report on the build page (v4).
+# Point Poacher iPhone app - reads the self-test files and writes a plain report on the build page (v5).
 # Fails the build if any check fails.
 import json, os, sys
 
@@ -12,6 +12,7 @@ def load(n):
         return {"missing": str(e)}
 
 s1, s2, s3, s4 = load("stage1.json"), load("stage2.json"), load("stage3.json"), load("stage4.json")
+real = s2.get("autoSignIn") is True or s3.get("mode") == "signedin"
 checks = [
     ("App page opened", s1.get("href", "").startswith("https://app.pointpoacher.com")),
     ("Page sees the iPhone app (bridge)", s1.get("nativeApp") is True and s1.get("nativeAppPlatform") == "ios"),
@@ -19,11 +20,17 @@ checks = [
     ("No page errors on the first screen", s1.get("errors") == []),
     ("Sign in opens the Premier League page", s2.get("host", "").endswith("premierleague.com")),
     ("Premier League page has its password box", s2.get("passwordBox") is True),
+] + ([
+    ("Real sign-in: the Premier League accepted it", any("Sign-in received" in x for x in s3.get("steps", []))),
+    ("Real sign-in: the green start-up screen lifts", s3.get("coverShowing") is False),
+    ("Real sign-in: the app opens signed in", s3.get("signedIn") is True),
+    ("Real sign-in: the team loads", s3.get("squadShown") is True),
+] if real else [
     ("Back returns to the app's sign-in screen", s3.get("signInButton") == "shown"),
     ("No page errors after Back", s3.get("errors") == []),
     ("After a sign-in, the green start-up screen lifts", s4.get("coverShowing") is False),
     ("After a sign-in, the app page opens", s4.get("href", "").startswith("https://app.pointpoacher.com") and s4.get("bodyChars", 0) > 0),
-]
+])
 lines = ["## iPhone simulator self-test", "", "| Check | Result |", "|---|---|"]
 for name, ok in checks:
     lines.append(f"| {name} | {'PASS' if ok else 'FAIL'} |")

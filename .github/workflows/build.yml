@@ -1,4 +1,4 @@
-# Point Poacher iPhone app - build and test on a simulated iPhone (workflow v8).
+# Point Poacher iPhone app - build and test on a simulated iPhone (workflow v9).
 # Runs on GitHub's Mac machines, free because this project is public. No Apple account or signing is needed for a
 # simulator build. The report at the end of each run has screenshots, the self-test results and the app for a simulator.
 name: iPhone build
@@ -45,6 +45,11 @@ jobs:
           test -d build/Build/Products/Debug-iphonesimulator/PointPoacher.app
 
       - name: Run it on a simulated iPhone
+        env:
+          # v9: the test account for a real sign-in. Hidden GitHub settings; simctl hands SIMCTL_CHILD_* to the app as
+          # PP_TEST_EMAIL / PP_TEST_PASSWORD. Empty when the settings aren't there, and then the app runs the old stages.
+          SIMCTL_CHILD_PP_TEST_EMAIL: ${{ secrets.PP_TEST_EMAIL }}
+          SIMCTL_CHILD_PP_TEST_PASSWORD: ${{ secrets.PP_TEST_PASSWORD }}
         run: |
           set -e
           UDID=$(xcrun simctl list devices available -j | python3 -c '
@@ -70,20 +75,33 @@ jobs:
           sleep 2
           xcrun simctl io "$UDID" screenshot report/0-startup.png
           DATA=$(xcrun simctl get_app_container "$UDID" com.pointpoacher.app data)/Documents/selftest
-          for stage in stage1 stage2 stage3 stage4 done; do
-            for i in $(seq 1 120); do
-              [ -f "$DATA/$stage.json" ] && break
-              sleep 1
-            done
-            if [ -f "$DATA/$stage.json" ]; then
-              if [ "$stage" != done ]; then xcrun simctl io "$UDID" screenshot "report/sim-$stage.png"; fi
-            else
-              echo "Timed out waiting for $stage"
-              break
-            fi
+          # the app saves its own pictures at each stage and every second (frames/); wait for it to say it's done
+          for i in $(seq 1 540); do
+            [ -f "$DATA/done.json" ] && break
+            sleep 1
           done
+          [ -f "$DATA/done.json" ] || echo "Timed out waiting for the self-test to finish"
           cp "$DATA"/*.json "$DATA"/*.png report/ 2>/dev/null || true
+          mkdir -p frames && cp "$DATA"/frames/*.png frames/ 2>/dev/null || true
+          echo "frames: $(ls frames | wc -l)"
           xcrun simctl spawn "$UDID" log show --last 5m --predicate 'process == "PointPoacher"' --style compact > report/app-log.txt 2>/dev/null || true
+
+      - name: Make the film
+        if: always()
+        run: |
+          python3 -m pip install --quiet --break-system-packages pillow || python3 -m pip install --quiet pillow
+          python3 - <<'PY'
+          import glob
+          from PIL import Image
+          fs = sorted(glob.glob('frames/*.png'))
+          if fs:
+              ims = []
+              for f in fs:
+                  im = Image.open(f).convert('RGB')
+                  ims.append(im.resize((300, int(im.height * 300 / im.width)), Image.LANCZOS).quantize(colors=128))
+              ims[0].save('report/flow.gif', save_all=True, append_images=ims[1:], duration=500, loop=0, optimize=True)
+              print('film frames', len(ims))
+          PY
 
       - name: Check the results
         run: python3 .github/check_selftest.py report
@@ -109,7 +127,7 @@ jobs:
         run: |
           set -e
           mkdir -p /tmp/pub && cd /tmp/pub
-          cp "$GITHUB_WORKSPACE"/report/*.png "$GITHUB_WORKSPACE"/report/*.json "$GITHUB_WORKSPACE"/report/summary.md . 2>/dev/null || true
+          cp "$GITHUB_WORKSPACE"/report/*.png "$GITHUB_WORKSPACE"/report/*.json "$GITHUB_WORKSPACE"/report/*.gif "$GITHUB_WORKSPACE"/report/summary.md . 2>/dev/null || true
           # the app for a simulated iPhone, so it can be tried in a web browser (e.g. appetize.io) with no Mac
           cp "$GITHUB_WORKSPACE"/report/PointPoacher-simulator.zip . 2>/dev/null || true
           {
@@ -121,8 +139,10 @@ jobs:
             echo
             if [ -f summary.md ]; then grep -E '^\|' summary.md || true; echo; grep -E '^\*\*' summary.md || true; fi
             echo
+            if [ -f flow.gif ]; then printf '### The whole run, one picture a second (played at double speed)\n\n<img src="flow.gif" width="300">\n\n'; fi
+            echo
             for f in 0-startup stage1 stage2 stage3 stage4; do
-              case $f in 0-startup) t="Start-up screen";; stage1) t="First screen";; stage2) t="After tapping Sign in";; stage3) t="After tapping Back";; stage4) t="After a sign-in hand-over";; esac
+              case $f in 0-startup) t="Start-up screen";; stage1) t="First screen";; stage2) t="After tapping Sign in";; stage3) t="After tapping Back, or signed in";; stage4) t="After a sign-in hand-over";; esac
               if [ -f "$f.png" ]; then printf '### %s\n\n<img src="%s.png" width="300">\n\n' "$t" "$f"; fi
             done
           } > README.md

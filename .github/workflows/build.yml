@@ -1,4 +1,4 @@
-# Point Poacher iPhone app - build and test on a simulated iPhone (workflow v6).
+# Point Poacher iPhone app - build and test on a simulated iPhone (workflow v7).
 # Runs on GitHub's Mac machines, free because this project is public. No Apple account or signing is needed for a
 # simulator build. The report at the end of each run has screenshots, the self-test results and the app for a simulator.
 name: iPhone build
@@ -110,10 +110,14 @@ jobs:
           set -e
           mkdir -p /tmp/pub && cd /tmp/pub
           cp "$GITHUB_WORKSPACE"/report/*.png "$GITHUB_WORKSPACE"/report/*.json "$GITHUB_WORKSPACE"/report/summary.md . 2>/dev/null || true
+          # the app for a simulated iPhone, so it can be tried in a web browser (e.g. appetize.io) with no Mac
+          cp "$GITHUB_WORKSPACE"/report/PointPoacher-simulator.zip . 2>/dev/null || true
           {
             echo "# iPhone simulator report"
             echo
             echo "Run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }} ($(date -u '+%d %b %Y %H:%M UTC'))"
+            echo
+            echo "App for a simulated iPhone: ${{ github.server_url }}/${{ github.repository }}/raw/report/PointPoacher-simulator.zip"
             echo
             if [ -f summary.md ]; then grep -E '^\|' summary.md || true; echo; grep -E '^\*\*' summary.md || true; fi
             echo

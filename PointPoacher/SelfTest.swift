@@ -1,4 +1,4 @@
-// Point Poacher iPhone app v1.0.5 - SelfTest.swift
+// Point Poacher iPhone app v1.0.6 - SelfTest.swift
 // Only runs when the build machine starts the app with -ppSelfTest. It walks the first steps a new user takes and writes
 // what it found to files the build machine reads back and puts in the build report:
 //   stage1.json  the app page has loaded: version, bridge present, sign-in card showing, any page errors
@@ -47,7 +47,11 @@ enum SelfTest {
           var pw = ins.filter(function(i){ return i.type === 'password'; })[0];
           if (em && !em.value) { setv(em, E); did.push('email typed'); }
           if (pw && !pw.value) { setv(pw, P); did.push('password typed'); }
-          var b = all.filter(function(x){ return /sign in|log in|login|continue|next|submit/i.test((x.innerText || x.value || '').trim()); })[0];
+          /* v1.0.6: the button under the boxes, not the "Sign In" tab above them (1.0.5 pressed the tab, 1 Dec run) */
+          var field = pw || em, fy = field ? field.getBoundingClientRect().top : -1;
+          var cands = all.filter(function(x){ var t = (x.innerText || x.value || '').trim(); return /sign in|log in|login|continue|next|submit/i.test(t) && !/ with /i.test(t); });
+          var b = (field && field.form && [].slice.call(field.form.querySelectorAll('button[type=submit],input[type=submit]')).filter(vis)[0])
+            || cands.filter(function(x){ return x.getBoundingClientRect().top > fy; })[0] || null;
           if (b && ((em && em.value) || (pw && pw.value)) && !window.__ppClicked) { window.__ppClicked = 1; setTimeout(function(){ b.click(); }, 700); did.push('pressed: ' + (b.innerText || b.value || '').trim().slice(0, 24)); }
           return JSON.stringify({ host: location.host, path: location.pathname, did: did,
             boxes: ins.map(function(i){ return [i.type, i.name, i.id, i.autocomplete].join('/'); }).slice(0, 8),

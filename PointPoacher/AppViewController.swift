@@ -1,4 +1,4 @@
-// Point Poacher iPhone app v1.0.1 - AppViewController.swift
+// Point Poacher iPhone app v1.0.4 - AppViewController.swift
 // The app: one full-screen web view showing https://app.pointpoacher.com, plus the same "NativeApp" bridge the
 // Android app gives the page (MainActivity.kt addJavascriptInterface), so sign-in, account switching and renewal work
 // the same way. Every screen, wording and fix lives on the server, so changes there show here with no new build.
@@ -32,6 +32,26 @@ final class AppViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
     private var pendingSwitchTeamId = 0
     private var mainDocFailed = false
     private var refreshing = false
+    /* v1.0.4: NEVER A SILENT GREEN SCREEN (Kevin, 1 Dec: signing in on the iPhone app "froze on a all green screen").
+       Three places could leave a green screen up with nothing on it and no way out:
+         - the page's own drawing process stopping (WebKit ends it under memory pressure): the web view shows its green
+           backing and nothing else, and nothing reloaded it
+         - a failed page load that wasn't a network failure: the start-up cover stayed up for good
+         - a page load that never finished: no time limit
+       Now the page is reloaded when its process stops, the cover lifts on every outcome, and if the page hasn't finished
+       loading 45 seconds after opening, a panel says so, lists the last steps the app took, and offers Try again.
+       Which of the three Kevin hit is not known; the steps list on that panel is there to show it next time. */
+    private var finishedThisOpen = false
+    private var openSerial = 0
+    private var stuckPanel: UIView?
+    private var lastProcessReload: Date?
+    private(set) var steps: [String] = []
+    func step(_ s: String) {
+        let f = DateFormatter(); f.dateFormat = "HH:mm:ss"
+        steps.append(f.string(from: Date()) + " " + s)
+        if steps.count > 30 { steps.removeFirst(steps.count - 30) }
+    }
+    var coverShowing: Bool { cover != nil }
     let selfTest = ProcessInfo.processInfo.arguments.contains("-ppSelfTest")
 
     // v1.0.1: the status bar always sits on the dark bar, so its time and icons are always white (as on Android)
@@ -80,9 +100,19 @@ final class AppViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
     /// on Android an empty bearer goes to its own sign-in screen, here the page's sign-in card does that job).
     func openApp(bearer: String) {
         dismissSignInIfShown()
+        removeStuckPanel()
         showCover()
         mainDocFailed = false
         injectedThisLoad = false
+        finishedThisOpen = false
+        openSerial += 1
+        let serial = openSerial
+        step(bearer.isEmpty ? "Opening the app (not signed in)" : "Opening the app (signed in)")
+        DispatchQueue.main.asyncAfter(deadline: .now() + 45) { [weak self] in
+            guard let self = self, self.openSerial == serial, !self.finishedThisOpen, !self.mainDocFailed else { return }
+            self.step("Still not open after 45 seconds")
+            self.showStuckPanel()
+        }
         var url = APP_URL
         if bearer.isEmpty {
             bootBearer = ""
@@ -234,9 +264,12 @@ final class AppViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
         Store.shared.remove("bearer_token")
         Store.shared.remove("team_id")
         let vc = SignInViewController(signIn: signIn)
+        step(signIn ? "Sign in tapped" : "Create account tapped")
+        vc.onStep = { [weak self] s in self?.step(s) }
         vc.onDone = { [weak self] bearer in self?.openApp(bearer: bearer) }
         vc.onCancel = { [weak self] in
             guard let self = self else { return }
+            self.step("Back tapped on the sign-in page")
             let st = Store.shared
             // Android goBack: a cancelled sign-in goes back to the account in use before it, when there is one
             if signIn || st.bool("reg_cancel_restores") {
@@ -330,7 +363,12 @@ final class AppViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
         decisionHandler(.cancel)
     }
 
+    func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
+        step("Loading " + (webView.url?.host ?? "page"))
+    }
+
     func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {
+        step("Page arriving")
         if !mainDocFailed {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.12) { [weak self] in self?.liftCover() }
         }
@@ -338,15 +376,75 @@ final class AppViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
 
     func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
         let e = error as NSError
+        step("Load stopped: \(e.domain == NSURLErrorDomain ? "network" : "web view") \(e.code)")
+        if e.code == NSURLErrorCancelled && e.domain == NSURLErrorDomain { return }   // replaced by a newer load
         // only a real network failure means no signal; a link sent out to Safari also lands here, and is not one
-        if e.domain != NSURLErrorDomain || e.code == NSURLErrorCancelled { return }
+        if e.domain != NSURLErrorDomain { liftCover(); return }   // v1.0.4: was a plain return, which could leave the cover up for good
         mainDocFailed = true
         showOffline()
     }
 
+    func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
+        let e = error as NSError
+        step("Page stopped: \(e.domain == NSURLErrorDomain ? "network" : "web view") \(e.code)")
+        liftCover()
+    }
+
+    /// v1.0.4: the page's drawing process was ended by the phone. Reload it once; a second time inside a minute shows the panel.
+    func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+        step("Page process stopped by the phone")
+        if let t = lastProcessReload, Date().timeIntervalSince(t) < 60 { liftCover(); showStuckPanel(); return }
+        lastProcessReload = Date()
+        openApp(bearer: Store.shared.str("bearer_token"))
+    }
+
+    // MARK: v1.0.4 the "hasn't opened" panel
+
+    private func removeStuckPanel() { stuckPanel?.removeFromSuperview(); stuckPanel = nil }
+
+    @objc private func tapTryAgain() {
+        step("Try again tapped")
+        openApp(bearer: Store.shared.str("bearer_token"))
+    }
+
+    private func showStuckPanel() {
+        removeStuckPanel()
+        let p = UIView(frame: view.bounds)
+        p.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        p.backgroundColor = PP_SYS_BAR
+        let stack = UIStackView()
+        stack.axis = .vertical; stack.spacing = 14; stack.alignment = .fill
+        stack.translatesAutoresizingMaskIntoConstraints = false
+        let t = UILabel(); t.text = "Point Poacher hasn't opened"; t.textColor = .white
+        t.font = .systemFont(ofSize: 20, weight: .bold); t.textAlignment = .center
+        let m = UILabel(); m.text = "Tap Try again. If this keeps happening, a screenshot of this screen shows us where it stopped."
+        m.textColor = UIColor(white: 0.85, alpha: 1); m.font = .systemFont(ofSize: 14); m.numberOfLines = 0; m.textAlignment = .center
+        let b = UIButton(type: .system); b.setTitle("Try again", for: .normal); b.setTitleColor(.white, for: .normal)
+        b.titleLabel?.font = .systemFont(ofSize: 17, weight: .bold)
+        b.backgroundColor = UIColor(red: 0xD9 / 255.0, green: 0x54 / 255.0, blue: 0x1F / 255.0, alpha: 1); b.layer.cornerRadius = 12
+        b.heightAnchor.constraint(equalToConstant: 50).isActive = true
+        b.addTarget(self, action: #selector(tapTryAgain), for: .touchUpInside)
+        b.accessibilityIdentifier = "ppTryAgain"
+        let log = UILabel(); log.text = "Last steps:\n" + steps.suffix(10).joined(separator: "\n")
+        log.textColor = UIColor(white: 0.65, alpha: 1); log.font = .monospacedSystemFont(ofSize: 11, weight: .regular); log.numberOfLines = 0
+        [t, m, b, log].forEach { stack.addArrangedSubview($0) }
+        p.addSubview(stack)
+        NSLayoutConstraint.activate([
+            stack.leadingAnchor.constraint(equalTo: p.leadingAnchor, constant: 28),
+            stack.trailingAnchor.constraint(equalTo: p.trailingAnchor, constant: -28),
+            stack.centerYAnchor.constraint(equalTo: p.centerYAnchor)
+        ])
+        view.addSubview(p)
+        stuckPanel = p
+    }
+
     /// Android onPageFinished: once per load, the sign-in and the saved data are put back into the page's storage.
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        liftCover()
         guard let u = webView.url, isAppHost(u), !injectedThisLoad else { return }
+        finishedThisOpen = true
+        removeStuckPanel()
+        step("Page open")
         injectedThisLoad = true
         let st = Store.shared
         let teamId = st.int("team_id")

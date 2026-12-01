@@ -1,4 +1,4 @@
-# Point Poacher iPhone app - reads the self-test files and writes a plain report on the build page (v3).
+# Point Poacher iPhone app - reads the self-test files and writes a plain report on the build page (v4).
 # Fails the build if any check fails.
 import json, os, sys
 
@@ -11,7 +11,7 @@ def load(n):
     except Exception as e:
         return {"missing": str(e)}
 
-s1, s2, s3 = load("stage1.json"), load("stage2.json"), load("stage3.json")
+s1, s2, s3, s4 = load("stage1.json"), load("stage2.json"), load("stage3.json"), load("stage4.json")
 checks = [
     ("App page opened", s1.get("href", "").startswith("https://app.pointpoacher.com")),
     ("Page sees the iPhone app (bridge)", s1.get("nativeApp") is True and s1.get("nativeAppPlatform") == "ios"),
@@ -21,13 +21,15 @@ checks = [
     ("Premier League page has its password box", s2.get("passwordBox") is True),
     ("Back returns to the app's sign-in screen", s3.get("signInButton") == "shown"),
     ("No page errors after Back", s3.get("errors") == []),
+    ("After a sign-in, the green start-up screen lifts", s4.get("coverShowing") is False),
+    ("After a sign-in, the app page opens", s4.get("href", "").startswith("https://app.pointpoacher.com") and s4.get("bodyChars", 0) > 0),
 ]
 lines = ["## iPhone simulator self-test", "", "| Check | Result |", "|---|---|"]
 for name, ok in checks:
     lines.append(f"| {name} | {'PASS' if ok else 'FAIL'} |")
 passed = sum(1 for _, ok in checks if ok)
 lines += ["", f"**{passed} of {len(checks)} passed.** Live app version seen: {s1.get('build', '?')}", "",
-          "Raw results:", "```", json.dumps({"stage1": s1, "stage2": s2, "stage3": s3}, indent=1)[:6000], "```"]
+          "Raw results:", "```", json.dumps({"stage1": s1, "stage2": s2, "stage3": s3, "stage4": s4}, indent=1)[:6000], "```"]
 text = "\n".join(lines)
 print(text)
 with open(os.path.join(d, "summary.md"), "w") as f:

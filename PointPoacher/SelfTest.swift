@@ -1,9 +1,11 @@
-// Point Poacher iPhone app v1.0.2 - SelfTest.swift
+// Point Poacher iPhone app v1.0.4 - SelfTest.swift
 // Only runs when the build machine starts the app with -ppSelfTest. It walks the first steps a new user takes and writes
 // what it found to files the build machine reads back and puts in the build report:
 //   stage1.json  the app page has loaded: version, bridge present, sign-in card showing, any page errors
 //   stage2.json  Sign in was tapped: the Premier League page opened, with its email and password boxes
 //   stage3.json  Back was tapped on that page: the app page loaded again, sign-in card showing
+//   stage4.json  v1.0.4: the hand-over after a sign-in (a made-up sign-in, so FPL refuses it): the green start-up
+//                screen must lift and the app page must open, not sit on green (Kevin's freeze on 1 Dec)
 // v1.0.1: each stage also saves its own picture of the screen (stageN.png). The build machine's own screenshots
 // stopped changing after the first one on 30 Nov, so they could not show the later stages.
 import UIKit
@@ -80,7 +82,8 @@ enum SelfTest {
     static func pageLoaded(_ vc: AppViewController) {
         appLoads += 1
         let n = appLoads
-        if n > 2 { return }
+        if n > 3 { return }
+        if n == 3 { return }   // stage 4 is timed from the hand-over itself, not from the page finishing (it may never finish)
         after(12) {
             vc.webView.evaluateJavaScript(pageReport) { r, e in
                 snap(n == 1 ? "stage1.png" : "stage3.png")
@@ -89,7 +92,7 @@ enum SelfTest {
                     // tap Sign in the way the page does it (the card's button calls addAccount())
                     after(6) { vc.webView.evaluateJavaScript("addAccount()", completionHandler: nil) }
                 } else {
-                    after(6) { write("done.json", "{\"ok\":true}") }
+                    after(6) { handOver(vc) }
                 }
             }
         }
@@ -116,6 +119,23 @@ enum SelfTest {
             }
         }
         after(4) { look() }
+    }
+
+    /// v1.0.4: the same call a finished sign-in makes, with a made-up sign-in.
+    static func handOver(_ vc: AppViewController) {
+        vc.openApp(bearer: "selftest-not-a-real-sign-in")
+        after(25) {
+            let js = "JSON.stringify({ href: location.href, nativeApp: !!window.NativeApp, bodyChars: document.body ? document.body.innerText.length : 0 })"
+            vc.webView.evaluateJavaScript(js) { r, _ in
+                snap("stage4.png")
+                var o: [String: Any] = [:]
+                if let t = r as? String, let d = t.data(using: .utf8), let j = try? JSONSerialization.jsonObject(with: d) as? [String: Any] { o = j }
+                o["coverShowing"] = vc.coverShowing
+                o["steps"] = vc.steps
+                if let d = try? JSONSerialization.data(withJSONObject: o), let t = String(data: d, encoding: .utf8) { write("stage4.json", t) }
+                after(4) { write("done.json", "{\"ok\":true}") }
+            }
+        }
     }
 
     static func received(_ vc: AppViewController, _ body: [String: Any]) {}

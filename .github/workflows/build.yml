@@ -1,4 +1,4 @@
-# Point Poacher iPhone app - build and test on a simulated iPhone (workflow v7).
+# Point Poacher iPhone app - build and test on a simulated iPhone (workflow v8).
 # Runs on GitHub's Mac machines, free because this project is public. No Apple account or signing is needed for a
 # simulator build. The report at the end of each run has screenshots, the self-test results and the app for a simulator.
 name: iPhone build
@@ -70,7 +70,7 @@ jobs:
           sleep 2
           xcrun simctl io "$UDID" screenshot report/0-startup.png
           DATA=$(xcrun simctl get_app_container "$UDID" com.pointpoacher.app data)/Documents/selftest
-          for stage in stage1 stage2 stage3 done; do
+          for stage in stage1 stage2 stage3 stage4 done; do
             for i in $(seq 1 120); do
               [ -f "$DATA/$stage.json" ] && break
               sleep 1
@@ -121,8 +121,8 @@ jobs:
             echo
             if [ -f summary.md ]; then grep -E '^\|' summary.md || true; echo; grep -E '^\*\*' summary.md || true; fi
             echo
-            for f in 0-startup stage1 stage2 stage3; do
-              case $f in 0-startup) t="Start-up screen";; stage1) t="First screen";; stage2) t="After tapping Sign in";; stage3) t="After tapping Back";; esac
+            for f in 0-startup stage1 stage2 stage3 stage4; do
+              case $f in 0-startup) t="Start-up screen";; stage1) t="First screen";; stage2) t="After tapping Sign in";; stage3) t="After tapping Back";; stage4) t="After a sign-in hand-over";; esac
               if [ -f "$f.png" ]; then printf '### %s\n\n<img src="%s.png" width="300">\n\n' "$t" "$f"; fi
             done
           } > README.md

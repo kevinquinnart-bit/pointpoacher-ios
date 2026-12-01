@@ -1,4 +1,4 @@
-// Point Poacher iPhone app v1.0.6 - SelfTest.swift
+// Point Poacher iPhone app v1.0.7 - SelfTest.swift
 // Only runs when the build machine starts the app with -ppSelfTest. It walks the first steps a new user takes and writes
 // what it found to files the build machine reads back and puts in the build report:
 //   stage1.json  the app page has loaded: version, bridge present, sign-in card showing, any page errors
@@ -35,6 +35,9 @@ enum SelfTest {
     static func fillJs(_ email: String, _ pass: String) -> String {
         return """
         (function(E, P){
+          /* v1.0.7: only ever on the Premier League's own sign-in page. 1.0.6 pressed "Sign in with Google" and then typed
+             into Google's own sign-in page; nothing is typed or pressed anywhere else now. */
+          if (location.host !== 'account.premierleague.com') return JSON.stringify({ host: location.host, path: location.pathname, did: ['not the Premier League page: left alone'] });
           function vis(el){ if (!el) return false; var r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== 'hidden'; }
           function setv(el, v){ var d = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value'); d.set.call(el, v); el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); el.dispatchEvent(new Event('blur', { bubbles: true })); }
           if (!document.getElementById('__ppHide')) { var st = document.createElement('style'); st.id = '__ppHide'; st.textContent = 'input{color:transparent!important;-webkit-text-fill-color:transparent!important;caret-color:transparent!important}'; (document.head || document.documentElement).appendChild(st); }
@@ -49,9 +52,10 @@ enum SelfTest {
           if (pw && !pw.value) { setv(pw, P); did.push('password typed'); }
           /* v1.0.6: the button under the boxes, not the "Sign In" tab above them (1.0.5 pressed the tab, 1 Dec run) */
           var field = pw || em, fy = field ? field.getBoundingClientRect().top : -1;
-          var cands = all.filter(function(x){ var t = (x.innerText || x.value || '').trim(); return /sign in|log in|login|continue|next|submit/i.test(t) && !/ with /i.test(t); });
-          var b = (field && field.form && [].slice.call(field.form.querySelectorAll('button[type=submit],input[type=submit]')).filter(vis)[0])
-            || cands.filter(function(x){ return x.getBoundingClientRect().top > fy; })[0] || null;
+          /* v1.0.7: the button whose whole label is "Sign In" (or Log in / Continue / Next), below the boxes. Not the first
+             submit button in the form: on this page that is "Sign in with Google". */
+          var cands = all.filter(function(x){ var t = (x.innerText || x.value || '').replace(/\\s+/g, ' ').trim(); return /^(sign in|log in|login|continue|next)$/i.test(t); });
+          var b = cands.filter(function(x){ return x.getBoundingClientRect().top > fy; })[0] || null;
           if (b && ((em && em.value) || (pw && pw.value)) && !window.__ppClicked) { window.__ppClicked = 1; setTimeout(function(){ b.click(); }, 700); did.push('pressed: ' + (b.innerText || b.value || '').trim().slice(0, 24)); }
           return JSON.stringify({ host: location.host, path: location.pathname, did: did,
             boxes: ins.map(function(i){ return [i.type, i.name, i.id, i.autocomplete].join('/'); }).slice(0, 8),

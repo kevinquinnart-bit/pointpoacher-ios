@@ -1,4 +1,4 @@
-# project.yml - app 1.0.8 (3 Dec 2026): the app icon and launch mark redrawn with leather panels on the football (fpl-advisor-android art/pp_logo_ball.py v4).
+# project.yml - app 1.1.0 (25 Dec 2026): alerts, the phone's own copy of the page, the team picker.
 # Point Poacher iPhone app - project description for XcodeGen (the Mac build turns this into an Xcode project).
 name: PointPoacher
 options:
@@ -8,24 +8,28 @@ options:
 settings:
   base:
     SWIFT_VERSION: "5.0"
-    MARKETING_VERSION: "1.0.8"
-    CURRENT_PROJECT_VERSION: "9"
+    MARKETING_VERSION: "1.1.0"
+    CURRENT_PROJECT_VERSION: "10"
+    TARGETED_DEVICE_FAMILY: "1"
+    GENERATE_INFOPLIST_FILE: NO
+    CODE_SIGN_STYLE: Automatic
+    # YES only in a build signed with the paid Apple account, which is what alerts from the server need (testflight.yml)
+    PP_PUSH: "NO"
 targets:
   PointPoacher:
     type: application
     platform: iOS
-    scheme: {}
     sources:
       - PointPoacher
+      - Shared
+    dependencies:
+      - target: AlertService
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.pointpoacher.app
         PRODUCT_NAME: PointPoacher
-        TARGETED_DEVICE_FAMILY: "1"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
-        GENERATE_INFOPLIST_FILE: NO
         INFOPLIST_FILE: PointPoacher/Info.plist
-        CODE_SIGNING_ALLOWED: NO
     info:
       path: PointPoacher/Info.plist
       properties:
@@ -33,6 +37,7 @@ targets:
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         LSRequiresIPhoneOS: true
+        LSApplicationCategoryType: public.app-category.sports
         UIRequiresFullScreen: true
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         UIStatusBarStyle: UIStatusBarStyleLightContent
@@ -42,3 +47,44 @@ targets:
           UIImageName: LaunchMark
           UIImageRespectsSafeAreaInsets: true
         ITSAppUsesNonExemptEncryption: false
+        PPPush: $(PP_PUSH)
+  AlertService:
+    type: app-extension
+    platform: iOS
+    sources:
+      - AlertService
+      - Shared
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.pointpoacher.app.alerts
+        PRODUCT_NAME: AlertService
+        APPLICATION_EXTENSION_API_ONLY: YES
+        INFOPLIST_FILE: AlertService/Info.plist
+    info:
+      path: AlertService/Info.plist
+      properties:
+        CFBundleDisplayName: Point Poacher alerts
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.usernotifications.service
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).NotificationService
+  AlertsUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - AlertsUITests
+    dependencies:
+      - target: PointPoacher
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.pointpoacher.app.uitests
+        GENERATE_INFOPLIST_FILE: YES
+schemes:
+  PointPoacher:
+    build:
+      targets:
+        PointPoacher: all
+        AlertsUITests: [test]
+    test:
+      targets: [AlertsUITests]

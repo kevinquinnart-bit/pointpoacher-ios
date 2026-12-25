@@ -1,4 +1,4 @@
-// Point Poacher iPhone app v1.0.0 - AppDelegate.swift
+// Point Poacher iPhone app v1.1.0 - AppDelegate.swift
 import UIKit
 
 @main
@@ -13,5 +13,9 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
         w.makeKeyAndVisible()
         window = w
         return true
+    }
+
+    func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken token: Data) {
+        Alerts.shared.gotAddress(token)
     }
 }

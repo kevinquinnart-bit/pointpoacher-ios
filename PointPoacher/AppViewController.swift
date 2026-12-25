@@ -1,4 +1,4 @@
-// Point Poacher iPhone app v1.0.4 - AppViewController.swift
+// Point Poacher iPhone app v1.1.0 - AppViewController.swift
 // The app: one full-screen web view showing https://app.pointpoacher.com, plus the same "NativeApp" bridge the
 // Android app gives the page (MainActivity.kt addJavascriptInterface), so sign-in, account switching and renewal work
 // the same way. Every screen, wording and fix lives on the server, so changes there show here with no new build.
@@ -31,6 +31,10 @@ final class AppViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
     private var injectedThisLoad = false
     private var pendingSwitchTeamId = 0
     private var mainDocFailed = false
+    private let offline = OfflinePage()
+    /// Showing the phone's own copy of the page, or its No connection page.
+    private var fromCopy = false
+    private var showingOffline = false
     private var refreshing = false
     /* v1.0.4: NEVER A SILENT GREEN SCREEN (Kevin, 1 Dec: signing in on the iPhone app "froze on a all green screen").
        Three places could leave a green screen up with nothing on it and no way out:
@@ -90,7 +94,15 @@ final class AppViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
         webView = wv
         NotificationCenter.default.addObserver(self, selector: #selector(onResume),
                                                name: UIApplication.willEnterForegroundNotification, object: nil)
+        let al = Alerts.shared
+        al.onStatus = { [weak self] st in self?.eval("window.__ppNotify='\(st)'") }
+        al.onPushAddress = { [weak self] a in
+            guard let self = self else { return }
+            self.eval("window.__ppPush=\(self.q(a));try{window._ppPushToken&&window._ppPushToken(window.__ppPush)}catch(e){}")
+        }
+        al.begin()
         if selfTest { SelfTest.begin(self) }
+        if ProcessInfo.processInfo.arguments.contains("-ppAlertsDemo") { SelfTest.demo() }
         openApp(bearer: Store.shared.str("bearer_token"))
     }
 
@@ -105,6 +117,8 @@ final class AppViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
         mainDocFailed = false
         injectedThisLoad = false
         finishedThisOpen = false
+        fromCopy = false
+        showingOffline = false
         openSerial += 1
         let serial = openSerial
         step(bearer.isEmpty ? "Opening the app (not signed in)" : "Opening the app (signed in)")
@@ -142,7 +156,8 @@ final class AppViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
         let ucc = webView.configuration.userContentController
         ucc.removeAllUserScripts()
         let boot: [String: Any] = ["bearer": bootBearer, "url": bootUrl,
-                                   "night": traitCollection.userInterfaceStyle == .dark, "version": appVersion]
+                                   "night": traitCollection.userInterfaceStyle == .dark, "version": appVersion,
+                                   "notify": Alerts.shared.status, "push": Store.shared.str("pp_push_address"), "canPush": Alerts.canPush]
         let js = """
         (function(){
           if (window.NativeApp) return;
@@ -151,6 +166,9 @@ final class AppViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
           function post(m, a){ try { window.webkit.messageHandlers.pp.postMessage({ m: m, a: a || [] }); } catch (e) {} }
           function s(v){ return v == null ? '' : String(v); }
           window.__ppNight = !!B.night;
+          window.__ppNotify = B.notify;
+          window.__ppPush = B.push || '';
+          function yes(){ return true; }
           window.__ppMirror = function(k, v){ if (v == null) delete D[k]; else D[k] = String(v); };
           window.NativeApp = {
             platform: 'ios',
@@ -177,8 +195,23 @@ final class AppViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
             retryOnline: function(){ post('retryOnline'); },
             offlineNoSave: function(){ post('offlineNoSave'); },
             openNetworkSettings: function(){ post('openSettings'); },
+            openFplTeamPicker: function(){ post('openFplTeamPicker'); },
+            notifyStatus: function(){ return window.__ppNotify; },
+            requestNotifyPermission: function(){ post('requestNotifyPermission'); },
+            openNotifySettings: function(){ post('openNotifySettings'); },
+            setDeadlineReminders: function(j){ post('setDeadlineReminders', [s(j)]); },
+            testDeadlineReminder: function(){
+              if (window.__ppNotify !== 'granted') return window.__ppNotify;
+              post('testDeadlineReminder');
+              var d = new Date(Date.now() + 60000);
+              return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);
+            },
+            alertSoundSupported: yes, alertSoundPerType: yes, alertSoundPerReminder: yes,
+            alertCards: yes, alertNameLine: yes, alertBoards: yes, alertPictures: yes,
+            warmArt: function(c){ post('warmArt', [s(c)]); },
             onEvent: function(){}, trace: function(){}, onSignInDetected: function(){}
           };
+          if (B.canPush) window.NativeApp.getPushToken = function(){ return window.__ppPush; };
         })();
         """
         ucc.addUserScript(WKUserScript(source: js, injectionTime: .atDocumentStart, forMainFrameOnly: true))
@@ -232,8 +265,17 @@ final class AppViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
             let vc = UIActivityViewController(activityItems: [String(arg(0).prefix(2000))], applicationActivities: nil)
             vc.popoverPresentationController?.sourceView = view
             present(vc, animated: true)
-        case "retryOnline": openApp(bearer: Store.shared.str("bearer_token"))
+        case "retryOnline": retry()
         case "offlineNoSave": mainDocFailed = true; showOffline()
+        case "openFplTeamPicker": showTeamPicker()
+        case "requestNotifyPermission":
+            Alerts.shared.ask { [weak self] st in
+                self?.eval("window.__ppNotify='\(st)';try{window._ppAlertsPermResult&&window._ppAlertsPermResult('\(st)')}catch(e){}")
+            }
+        case "openNotifySettings": Alerts.shared.openSettings()
+        case "setDeadlineReminders": Alerts.shared.setReminders(arg(0))
+        case "testDeadlineReminder": Alerts.shared.test()
+        case "warmArt": AlertArt.warm(arg(0).components(separatedBy: ","))
         case "openSettings":
             if let u = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(u) }
         case "selfTest": SelfTest.received(self, body)
@@ -259,6 +301,15 @@ final class AppViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
 
     // MARK: sign-in page
 
+    /// The sign-in page's own site data, kept while the app is open so the FPL site opens signed in for picking a first team.
+    private var siteOfSignIn: WKWebsiteDataStore?
+
+    private func showTeamPicker() {
+        let vc = TeamPickerViewController(site: siteOfSignIn ?? .nonPersistent(), picks: Store.shared.getPage("advisor_squad"))
+        vc.onDone = { [weak self] in self?.openApp(bearer: Store.shared.str("bearer_token")) }
+        present(vc, animated: true)
+    }
+
     func showSignIn(signIn: Bool) {
         if signIn { Store.shared.remove("saved_email"); Store.shared.remove("saved_password") }
         Store.shared.remove("bearer_token")
@@ -280,6 +331,7 @@ final class AppViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
             }
         }
         vc.modalPresentationStyle = .fullScreen
+        siteOfSignIn = vc.site
         if presentedViewController != nil { dismiss(animated: false) }
         present(vc, animated: true)
         if selfTest { SelfTest.signInShown(vc) }
@@ -316,21 +368,42 @@ final class AppViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
         UIView.animate(withDuration: 0.25, animations: { c.alpha = 0 }, completion: { _ in c.removeFromSuperview() })
     }
 
+    private var night: Bool {
+        let t = Store.shared.str("pp_theme")
+        return t == "light" ? false : (t == "dark" ? true : traitCollection.userInterfaceStyle != .light)
+    }
+
+    /// The app couldn't load: this phone's own copy of it with the saved team, or the No connection page.
+    private func openOffline() {
+        if !fromCopy, let page = offline.saved {
+            fromCopy = true
+            mainDocFailed = false
+            step("No connection: opening the copy kept on this phone")
+            installBridge()
+            webView.loadSimulatedRequest(URLRequest(url: URL(string: APP_URL + "/")!), responseHTML: page)
+            return
+        }
+        showOffline()
+    }
+
     private func showOffline() {
-        let html = """
-        <!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-        <style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0E3B22;
-        color:#fff;font-family:-apple-system,sans-serif;text-align:center}div{padding:30px}h1{font-size:20px;margin:0 0 10px}
-        p{font-size:14px;color:#cfe3d6;margin:0 0 24px}button{background:#D9541F;color:#fff;border:0;border-radius:12px;
-        padding:14px 28px;font-size:16px;font-weight:700}</style></head><body><div><h1>No connection</h1>
-        <p>Point Poacher needs the internet. Check your signal or Wi-Fi.</p>
-        <button onclick="window.webkit.messageHandlers.pp.postMessage({m:'retryOnline'})">Try again</button></div></body></html>
-        """
-        webView.loadHTMLString(html, baseURL: nil)
+        showingOffline = true
+        webView.loadHTMLString(offline.html(night: night), baseURL: nil)
         liftCover()
+        offline.waitForSignal { [weak self] in
+            guard let self = self, self.showingOffline else { return }
+            self.offline.stopWaiting()
+            self.retry()
+        }
+    }
+
+    private func retry() {
+        offline.tried()
+        openApp(bearer: Store.shared.str("bearer_token"))
     }
 
     @objc private func onResume() {
+        Alerts.shared.refresh()
         eval("try{window._ppCheckForUpdate&&window._ppCheckForUpdate('resume')}catch(e){}")
     }
 
@@ -381,7 +454,7 @@ final class AppViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
         // only a real network failure means no signal; a link sent out to Safari also lands here, and is not one
         if e.domain != NSURLErrorDomain { liftCover(); return }   // v1.0.4: was a plain return, which could leave the cover up for good
         mainDocFailed = true
-        showOffline()
+        openOffline()
     }
 
     func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
@@ -443,6 +516,7 @@ final class AppViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
         liftCover()
         guard let u = webView.url, isAppHost(u), !injectedThisLoad else { return }
         finishedThisOpen = true
+        if !fromCopy { offline.opened(); offline.keep() }
         removeStuckPanel()
         step("Page open")
         injectedThisLoad = true
@@ -472,6 +546,8 @@ final class AppViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
         })();
         """
         webView.evaluateJavaScript(js) { [weak self] _, _ in
+            Alerts.shared.onOpen = { [weak self] go in self?.eval("try{window._ppGo&&window._ppGo('\(go)')}catch(e){}") }
+            Alerts.shared.deliver()
             guard let self = self, self.selfTest else { return }
             SelfTest.pageLoaded(self)
         }

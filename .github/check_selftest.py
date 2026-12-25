@@ -1,4 +1,4 @@
-# Point Poacher iPhone app - reads the self-test files and writes a plain report on the build page (v5).
+# Point Poacher iPhone app - reads the self-test files and writes a plain report on the build page (v6).
 # Fails the build if any check fails.
 import json, os, sys
 
@@ -11,7 +11,15 @@ def load(n):
     except Exception as e:
         return {"missing": str(e)}
 
-s1, s2, s3, s4 = load("stage1.json"), load("stage2.json"), load("stage3.json"), load("stage4.json")
+s1, s2, s3, s4, al = load("stage1.json"), load("stage2.json"), load("stage3.json"), load("stage4.json"), load("alerts.json")
+
+def said(n):
+    try:
+        with open(os.path.join(d, n)) as f:
+            return f.read().strip()
+    except OSError:
+        return ""
+
 real = s2.get("autoSignIn") is True or s3.get("mode") == "signedin"
 checks = [
     ("App page opened", s1.get("href", "").startswith("https://app.pointpoacher.com")),
@@ -30,7 +38,12 @@ checks = [
     ("No page errors after Back", s3.get("errors") == []),
     ("After a sign-in, the green start-up screen lifts", s4.get("coverShowing") is False),
     ("After a sign-in, the app page opens", s4.get("href", "").startswith("https://app.pointpoacher.com") and s4.get("bodyChars", 0) > 0),
-])
+]) + [
+    ("Every kind of alert card draws", len(al.get("cards", [])) == al.get("wanted", -1)),
+    ("Deadline reminders are set on the phone", al.get("reminders") == 6),
+    ("Real alerts show on the Home Screen", said("alerts-shown.txt") == "pass"),
+    ("Builds for a real iPhone", said("device.txt") == "built"),
+]
 lines = ["## iPhone simulator self-test", "", "| Check | Result |", "|---|---|"]
 for name, ok in checks:
     lines.append(f"| {name} | {'PASS' if ok else 'FAIL'} |")

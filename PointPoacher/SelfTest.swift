@@ -1,4 +1,4 @@
-// Point Poacher iPhone app v1.0.7 - SelfTest.swift
+// Point Poacher iPhone app v1.1.0 - SelfTest.swift
 // Only runs when the build machine starts the app with -ppSelfTest. It walks the first steps a new user takes and writes
 // what it found to files the build machine reads back and puts in the build report:
 //   stage1.json  the app page has loaded: version, bridge present, sign-in card showing, any page errors
@@ -15,6 +15,7 @@
 // v1.0.1: each stage also saves its own picture of the screen (stageN.png). The build machine's own screenshots
 // stopped changing after the first one on 30 Nov, so they could not show the later stages.
 import UIKit
+import UserNotifications
 import WebKit
 
 enum SelfTest {
@@ -122,6 +123,49 @@ enum SelfTest {
             after(1) { tick() }
         }
         after(1) { tick() }
+        alerts()
+    }
+
+    /// Every kind of alert card drawn to a picture, and the deadline reminders set and counted. Alerts are allowed without the
+    /// iPhone's question, which only a person can answer.
+    static func alerts() {
+        DispatchQueue.global(qos: .userInitiated).async {
+            var drawn: [String] = []
+            func keep(_ name: String, _ c: AlertCard?) {
+                guard let c = c, let d = c.picture.pngData() else { return }
+                try? d.write(to: dir.appendingPathComponent("card-\(name).png"))
+                drawn.append(name)
+            }
+            keep("deadline", AlertSamples.deadline)
+            for (name, _, json) in AlertSamples.all { keep(name, Art(json: json).flatMap(AlertCard.build)) }
+            DispatchQueue.main.async {
+                Alerts.shared.ask(quietly: true) { st in
+                    let day = Date().timeIntervalSince1970 * 1000
+                    let two = [2.0, 9.0].enumerated().map { "{\"gw\":\($0.offset + 18),\"at\":\(Int(day + $0.element * 86_400_000))}" }.joined(separator: ",")
+                    Alerts.shared.setReminders("{\"on\":true,\"offsets\":[1440,180,60],\"deadlines\":[\(two)]}")
+                    after(8) {
+                        Alerts.shared.waitingReminders { n in
+                            write("alerts.json", jsonText(["cards": drawn, "wanted": AlertSamples.all.count + 1, "status": st, "reminders": n]))
+                            Alerts.shared.setReminders("{\"on\":false}")
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /// Started with -ppAlertsDemo: asks the way a person is asked, then sends itself a few alerts to be seen.
+    static func demo() {
+        Alerts.shared.ask { st in
+            if st != "granted" { return }
+            DispatchQueue.global(qos: .userInitiated).async {
+                let centre = UNUserNotificationCenter.current()
+                for (i, k) in ["price", "lineups", "goal"].enumerated() {
+                    guard let s = AlertSamples.all.first(where: { $0.0 == k }), let n = AlertSamples.alert(s.1, s.2) else { continue }
+                    centre.add(UNNotificationRequest(identifier: k, content: n, trigger: UNTimeIntervalNotificationTrigger(timeInterval: Double(12 + i * 2), repeats: false)))
+                }
+            }
+        }
     }
 
     static func write(_ name: String, _ text: String) {

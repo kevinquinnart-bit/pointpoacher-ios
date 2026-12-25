@@ -1,6 +1,7 @@
-# Point Poacher iPhone app - build and test on a simulated iPhone (workflow v9).
+# Point Poacher iPhone app - build and test on a simulated iPhone (workflow v10).
 # Runs on GitHub's Mac machines, free because this project is public. No Apple account or signing is needed for a
-# simulator build. The report at the end of each run has screenshots, the self-test results and the app for a simulator.
+# simulator build. The report at the end of each run has screenshots, the self-test results, the app for a simulator and the
+# app for a real iPhone, unsigned.
 name: iPhone build
 
 on:
@@ -16,15 +17,9 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  queue-check:
-    runs-on: ubuntu-latest
-    steps:
-      - run: echo "GitHub Actions runs in this project"
-
   build:
-    # Intel Mac: GitHub says its Apple-chip Macs have long queues (a 15-minute wait timed out on 30 Nov)
-    runs-on: macos-15-intel
-    timeout-minutes: 40
+    runs-on: macos-26
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
 
@@ -40,18 +35,14 @@ jobs:
         run: |
           set -o pipefail
           xcodebuild -project PointPoacher.xcodeproj -scheme PointPoacher -configuration Debug \
-            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
-            -derivedDataPath build CODE_SIGNING_ALLOWED=NO build | tee build.log | grep -E "error:|warning:|BUILD" || true
+            -destination 'generic/platform=iOS Simulator' ONLY_ACTIVE_ARCH=NO ARCHS=arm64 \
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO build-for-testing > build.log 2>&1 || true
+          grep -E "error:|warning: .*\.swift|TEST BUILD|BUILD" build.log | sort -u | head -60
+          grep -E "error:" build.log | sort -u | head -20 | while IFS= read -r l; do echo "::error title=Build::${l#"$PWD"/}"; done
           test -d build/Build/Products/Debug-iphonesimulator/PointPoacher.app
 
-      - name: Run it on a simulated iPhone
-        env:
-          # v9: the test account for a real sign-in. Hidden GitHub settings; simctl hands SIMCTL_CHILD_* to the app as
-          # PP_TEST_EMAIL / PP_TEST_PASSWORD. Empty when the settings aren't there, and then the app runs the old stages.
-          SIMCTL_CHILD_PP_TEST_EMAIL: ${{ secrets.PP_TEST_EMAIL }}
-          SIMCTL_CHILD_PP_TEST_PASSWORD: ${{ secrets.PP_TEST_PASSWORD }}
+      - name: Start a simulated iPhone
         run: |
-          set -e
           UDID=$(xcrun simctl list devices available -j | python3 -c '
           import json,sys,re
           d=json.load(sys.stdin)["devices"]
@@ -64,13 +55,39 @@ jobs:
                       k=(v,x["name"])
                       if best is None or k>best[0]: best=(k,x["udid"])
           print(best[1])')
-          echo "Simulator: $UDID"
+          echo "UDID=$UDID" >> "$GITHUB_ENV"
           xcrun simctl list devices | grep "$UDID"
           xcrun simctl boot "$UDID"
           xcrun simctl bootstatus "$UDID" -b
           xcrun simctl status_bar "$UDID" override --time 9:41 --batteryLevel 100 --cellularBars 4 || true
+          mkdir -p report frames
+
+      - name: Real alerts on the Home Screen
+        run: |
+          xcodebuild -project PointPoacher.xcodeproj -scheme PointPoacher -configuration Debug -derivedDataPath build \
+            -destination "id=$UDID" CODE_SIGNING_ALLOWED=NO -resultBundlePath alerts.xcresult test-without-building > uitest.log 2>&1 && echo pass > report/alerts-shown.txt || echo fail > report/alerts-shown.txt
+          grep -E "error:|Test Case|TEST EXECUTE" uitest.log | tail -20 || true
+          xcrun xcresulttool export attachments --path alerts.xcresult --output-path shots || true
+          python3 - <<'PY'
+          import json, os, shutil
+          try: m = json.load(open('shots/manifest.json'))
+          except Exception as e: print('no pictures:', e); m = []
+          for t in m:
+              for a in t.get('attachments', []):
+                  n = a.get('suggestedHumanReadableName', '').split('_')[0]
+                  if n.startswith('alerts-'): shutil.copy(os.path.join('shots', a['exportedFileName']), f'report/{n}.png'); print(n)
+          PY
+
+      - name: Run it on a simulated iPhone
+        env:
+          # The test account for a real sign-in. Hidden GitHub settings; simctl hands SIMCTL_CHILD_* to the app as
+          # PP_TEST_EMAIL / PP_TEST_PASSWORD. Empty when the settings aren't there, and then the app runs the other stages.
+          SIMCTL_CHILD_PP_TEST_EMAIL: ${{ secrets.PP_TEST_EMAIL }}
+          SIMCTL_CHILD_PP_TEST_PASSWORD: ${{ secrets.PP_TEST_PASSWORD }}
+        run: |
+          set -e
+          xcrun simctl uninstall "$UDID" com.pointpoacher.app || true
           xcrun simctl install "$UDID" build/Build/Products/Debug-iphonesimulator/PointPoacher.app
-          mkdir -p report
           xcrun simctl launch "$UDID" com.pointpoacher.app -ppSelfTest
           sleep 2
           xcrun simctl io "$UDID" screenshot report/0-startup.png
@@ -82,7 +99,7 @@ jobs:
           done
           [ -f "$DATA/done.json" ] || echo "Timed out waiting for the self-test to finish"
           cp "$DATA"/*.json "$DATA"/*.png report/ 2>/dev/null || true
-          mkdir -p frames && cp "$DATA"/frames/*.png frames/ 2>/dev/null || true
+          cp "$DATA"/frames/*.png frames/ 2>/dev/null || true
           echo "frames: $(ls frames | wc -l)"
           xcrun simctl spawn "$UDID" log show --last 5m --predicate 'process == "PointPoacher"' --style compact > report/app-log.txt 2>/dev/null || true
 
@@ -103,6 +120,17 @@ jobs:
               print('film frames', len(ims))
           PY
 
+      # Not signed: Apple's membership is needed for the store and TestFlight. A tool that signs with a free Apple ID can put
+      # it on a real iPhone for seven days at a time.
+      - name: Build for a real iPhone, unsigned
+        if: always()
+        run: |
+          xcodebuild -project PointPoacher.xcodeproj -scheme PointPoacher -configuration Release -destination 'generic/platform=iOS' \
+            -derivedDataPath device CODE_SIGNING_ALLOWED=NO build > device.log 2>&1 && echo built > report/device.txt || { grep -E "error:" device.log | sort -u | head; echo failed > report/device.txt; }
+          if [ -d device/Build/Products/Release-iphoneos/PointPoacher.app ]; then
+            mkdir -p Payload && cp -R device/Build/Products/Release-iphoneos/PointPoacher.app Payload/ && zip -qr report/PointPoacher-unsigned.ipa Payload
+          fi
+
       - name: Check the results
         run: python3 .github/check_selftest.py report
 
@@ -112,7 +140,7 @@ jobs:
           if [ -d build/Build/Products/Debug-iphonesimulator/PointPoacher.app ]; then
             (cd build/Build/Products/Debug-iphonesimulator && zip -qr "$GITHUB_WORKSPACE/report/PointPoacher-simulator.zip" PointPoacher.app)
           fi
-          cp build.log report/ 2>/dev/null || true
+          cp build.log uitest.log device.log report/ 2>/dev/null || true
 
       - uses: actions/upload-artifact@v4
         if: always()
@@ -127,24 +155,26 @@ jobs:
         run: |
           set -e
           mkdir -p /tmp/pub && cd /tmp/pub
-          cp "$GITHUB_WORKSPACE"/report/*.png "$GITHUB_WORKSPACE"/report/*.json "$GITHUB_WORKSPACE"/report/*.gif "$GITHUB_WORKSPACE"/report/summary.md . 2>/dev/null || true
-          # the app for a simulated iPhone, so it can be tried in a web browser (e.g. appetize.io) with no Mac
-          cp "$GITHUB_WORKSPACE"/report/PointPoacher-simulator.zip . 2>/dev/null || true
+          R="$GITHUB_WORKSPACE/report"
+          for f in "$R"/*.png "$R"/*.json "$R"/*.gif "$R"/*.txt "$R"/summary.md "$R"/PointPoacher-simulator.zip "$R"/PointPoacher-unsigned.ipa; do [ -f "$f" ] && cp "$f" . || true; done
+          grep -E "error:|warning: " "$GITHUB_WORKSPACE/build.log" | sort -u | head -80 > build-notes.txt || true
+          pic() { if [ -f "$1.png" ]; then printf '### %s\n\n<img src="%s.png" width="%s">\n\n' "$2" "$1" "${3:-300}"; fi; }
           {
-            echo "# iPhone simulator report"
+            echo "# Point Poacher on iPhone"
             echo
-            echo "Run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }} ($(date -u '+%d %b %Y %H:%M UTC'))"
+            echo "Built $(date -u '+%d %b %Y %H:%M UTC'): ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
             echo
-            echo "App for a simulated iPhone: ${{ github.server_url }}/${{ github.repository }}/raw/report/PointPoacher-simulator.zip"
-            echo
-            if [ -f summary.md ]; then grep -E '^\|' summary.md || true; echo; grep -E '^\*\*' summary.md || true; fi
-            echo
+            if [ -f summary.md ]; then grep -E '^\*\*' summary.md || true; echo; grep -E '^\|' summary.md || true; echo; fi
+            pic alerts-2-banner "Alerts on the Home Screen"
+            pic alerts-3-opened "An alert, opened"
+            pic alerts-1-question "The iPhone asks first"
             if [ -f flow.gif ]; then printf '### The whole run, one picture a second (played at double speed)\n\n<img src="flow.gif" width="300">\n\n'; fi
+            pic 0-startup "Start-up screen"; pic stage1 "First screen"; pic stage2 "After tapping Sign in"
+            pic stage3 "After tapping Back, or signed in"; pic stage4 "After a sign-in hand-over"
+            echo "## Every alert card"
             echo
-            for f in 0-startup stage1 stage2 stage3 stage4; do
-              case $f in 0-startup) t="Start-up screen";; stage1) t="First screen";; stage2) t="After tapping Sign in";; stage3) t="After tapping Back, or signed in";; stage4) t="After a sign-in hand-over";; esac
-              if [ -f "$f.png" ]; then printf '### %s\n\n<img src="%s.png" width="300">\n\n' "$t" "$f"; fi
-            done
+            for f in card-*.png; do [ -f "$f" ] && pic "${f%.png}" "$(echo "${f%.png}" | sed 's/card-//')" 500 || true; done
+            echo "Downloads: the app for a simulated iPhone (PointPoacher-simulator.zip) and for a real one, unsigned (PointPoacher-unsigned.ipa), are in this branch."
           } > README.md
           git init -q -b report
           git config user.name "github-actions[bot]"

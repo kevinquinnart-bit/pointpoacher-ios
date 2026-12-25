@@ -1,4 +1,4 @@
-// Point Poacher iPhone app v1.0.4 - SignInViewController.swift
+// Point Poacher iPhone app v1.1.0 - SignInViewController.swift
 // The Premier League's own sign-in (or create-an-account) page, full screen, with a Back bar on top - the iPhone copy of
 // the Android app's sign-in screen (MainActivity.kt beginRegistrationAuth). It starts clean every time (no cookies from
 // an earlier sign-in), so it can never quietly sign in as the account used before. When the Premier League hands back
@@ -12,6 +12,8 @@ final class SignInViewController: UIViewController, WKNavigationDelegate, WKUIDe
     var onCancel: (() -> Void)?
     var onStep: ((String) -> Void)?   // v1.0.4: each step goes on the app's steps list (no codes or sign-ins are written)
     private(set) var webView: WKWebView!
+    /// Clean every time: Android clears every cookie first for the same reason.
+    let site = WKWebsiteDataStore.nonPersistent()
     private let pkce = Auth.makePkce()
     private var codeTaken = false
     private let titleLabel = UILabel()
@@ -57,7 +59,7 @@ final class SignInViewController: UIViewController, WKNavigationDelegate, WKUIDe
         bar.addSubview(spinner)
 
         let cfg = WKWebViewConfiguration()
-        cfg.websiteDataStore = .nonPersistent()   // clean every time: Android clears every cookie first for the same reason
+        cfg.websiteDataStore = site
         let wv = WKWebView(frame: .zero, configuration: cfg)
         wv.navigationDelegate = self
         wv.uiDelegate = self

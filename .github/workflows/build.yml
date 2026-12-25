@@ -1,4 +1,4 @@
-# Point Poacher iPhone app - build and test on a simulated iPhone (workflow v13).
+# Point Poacher iPhone app - build and test on a simulated iPhone (workflow v14).
 # Runs on GitHub's Mac machines, free because this project is public. No Apple account or signing is needed for a
 # simulator build. The report at the end of each run has screenshots, the self-test results, the app for a simulator and the
 # app for a real iPhone, unsigned.
@@ -76,7 +76,8 @@ jobs:
         run: |
           xcodebuild -project PointPoacher.xcodeproj -scheme PointPoacher -configuration Debug -derivedDataPath build \
             -destination "id=$UDID" CODE_SIGNING_ALLOWED=NO -resultBundlePath alerts.xcresult test-without-building > uitest.log 2>&1 && echo pass > report/alerts-shown.txt || echo fail > report/alerts-shown.txt
-          grep -E "error:|Test Case|TEST EXECUTE" uitest.log | tail -20 || true
+          grep -vE "^\s*$|com.apple|IDETest" uitest.log | tail -60 | cut -c1-400 > report/alerts-notes.txt || true
+          cat report/alerts-notes.txt
           xcrun xcresulttool export attachments --path alerts.xcresult --output-path shots || true
           python3 - <<'PY'
           import json, os, shutil

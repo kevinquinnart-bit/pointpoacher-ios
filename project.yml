@@ -1,4 +1,4 @@
-# project.yml - app 1.1.0 (25 Dec 2026): alerts, the phone's own copy of the page, the team picker.
+# project.yml - app 1.1.1 (25 Dec 2026): alerts, the phone's own copy of the page, the team picker.
 # Point Poacher iPhone app - project description for XcodeGen (the Mac build turns this into an Xcode project).
 name: PointPoacher
 options:
@@ -8,8 +8,8 @@ options:
 settings:
   base:
     SWIFT_VERSION: "5.0"
-    MARKETING_VERSION: "1.1.0"
-    CURRENT_PROJECT_VERSION: "10"
+    MARKETING_VERSION: "1.1.1"
+    CURRENT_PROJECT_VERSION: "11"
     TARGETED_DEVICE_FAMILY: "1"
     GENERATE_INFOPLIST_FILE: NO
     CODE_SIGN_STYLE: Automatic

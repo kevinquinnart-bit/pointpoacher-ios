@@ -1,4 +1,4 @@
-// Point Poacher iPhone app v1.1.0 - SelfTest.swift
+// Point Poacher iPhone app v1.1.1 - SelfTest.swift
 // Only runs when the build machine starts the app with -ppSelfTest. It walks the first steps a new user takes and writes
 // what it found to files the build machine reads back and puts in the build report:
 //   stage1.json  the app page has loaded: version, bridge present, sign-in card showing, any page errors
@@ -143,12 +143,17 @@ enum SelfTest {
                     let day = Date().timeIntervalSince1970 * 1000
                     let two = [2.0, 9.0].enumerated().map { "{\"gw\":\($0.offset + 18),\"at\":\(Int(day + $0.element * 86_400_000))}" }.joined(separator: ",")
                     Alerts.shared.setReminders("{\"on\":true,\"offsets\":[1440,180,60],\"deadlines\":[\(two)]}")
-                    after(8) {
+                    let start = Date()
+                    func count() {
                         Alerts.shared.waitingReminders { n in
-                            write("alerts.json", jsonText(["cards": drawn, "wanted": AlertSamples.all.count + 1, "status": st, "reminders": n]))
+                            let took = Int(Date().timeIntervalSince(start))
+                            // Each has its picture drawn first, which takes a slow Mac's simulated iPhone some seconds.
+                            if n < 6 && took < 90 { after(2) { count() }; return }
+                            write("alerts.json", jsonText(["cards": drawn, "wanted": AlertSamples.all.count + 1, "status": st, "reminders": n, "remindersTook": took]))
                             Alerts.shared.setReminders("{\"on\":false}")
                         }
                     }
+                    after(2) { count() }
                 }
             }
         }
@@ -187,7 +192,7 @@ enum SelfTest {
         if n == 2 && creds != nil { signedIn(vc); return }   // v1.0.5: the app has opened after the real sign-in
         if n > 3 { return }
         if n == 3 { return }   // stage 4 is timed from the hand-over itself, not from the page finishing (it may never finish)
-        after(12) {
+        started(vc, Date()) {
             vc.webView.evaluateJavaScript(pageReport) { r, e in
                 snap(n == 1 ? "stage1.png" : "stage3.png")
                 write(n == 1 ? "stage1.json" : "stage3.json", (r as? String) ?? "{\"error\":\"\(String(describing: e))\"}")
@@ -201,8 +206,19 @@ enum SelfTest {
         }
     }
 
-    /// v1.0.2: waits for the Premier League page the way a person would, up to 60 seconds, instead of a fixed 14.
-    /// On 30 Nov one run found the page still loading at 14 seconds (blank, spinner turning) and failed the check.
+    /// Waits for the page's own start-up picture to lift, up to a minute, and then for the screen under it to settle.
+    static func started(_ vc: AppViewController, _ from: Date, _ then: @escaping () -> Void) {
+        let js = "(function(){ var s = document.getElementById('loadingSquad'); return document.documentElement.classList.contains('pp-boot') || (!!s && getComputedStyle(s).display !== 'none'); })()"
+        after(2) {
+            vc.webView.evaluateJavaScript(js) { up, _ in
+                if (up as? Bool) == true && Date().timeIntervalSince(from) < 60 { started(vc, from, then) } else { after(8, then) }
+            }
+        }
+    }
+
+    /// v1.0.2: waits for the Premier League page the way a person would, instead of a fixed 14 seconds.
+    /// On 30 Nov one run found the page still loading at 14 seconds (blank, spinner turning) and failed the check; on 25 Dec an
+    /// Intel Mac's simulated iPhone still had it blank at 60, and the same sign-in then went through. So it waits up to 150.
     static func signInShown(_ s: SignInViewController) {
         let start = Date()
         func look() {
@@ -210,7 +226,7 @@ enum SelfTest {
             wv.evaluateJavaScript(plReport) { r, e in
                 let text = (r as? String) ?? "{\"error\":\"\(String(describing: e))\"}"
                 let waited = Int(Date().timeIntervalSince(start))
-                if !text.contains("\"passwordBox\":true") && waited < 60 { after(2) { look() }; return }
+                if !text.contains("\"passwordBox\":true") && waited < 150 { after(2) { look() }; return }
                 after(3) {   // let the page settle before its picture is taken
                     snap("stage2.png")
                     write("stage2.json", text.replacingOccurrences(of: "{\"host\"", with: "{\"waitedSeconds\":\(waited),\"autoSignIn\":\(creds != nil),\"host\""))

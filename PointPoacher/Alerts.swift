@@ -1,4 +1,4 @@
-// Point Poacher iPhone app v1.1.0 - Alerts.swift
+// Point Poacher iPhone app v1.1.1 - Alerts.swift
 // Alerts on the iPhone, answering the app page's Alerts screen the way the Android app does (PpReminders and
 // PpMessagingService in MainActivity.kt): asking to show them, deadline reminders set on the phone itself, a test, and
 // what a tap opens. Alerts from the server need Apple's push service, which comes with the paid Apple account: the app asks
@@ -59,6 +59,9 @@ final class Alerts: NSObject, UNUserNotificationCenterDelegate {
     // MARK: deadline reminders
 
     private static let mark = "pp_deadline_"
+    /// One set at a time and in the order they came: the page can send its reminders twice in a moment, and the last must win.
+    private let turn = DispatchQueue(label: "pp.reminders", qos: .utility)
+    private var latest = 0
 
     /// What the page last sent: { on, offsets: [minutes before], deadlines: [{ gw, at }] }. Everything set before is taken off
     /// first. An iPhone keeps at most 64 waiting, far more than six deadlines at a few times each.
@@ -66,14 +69,20 @@ final class Alerts: NSObject, UNUserNotificationCenterDelegate {
         Store.shared.set("pp_deadline_reminders", json)
         let saved = Store.shared.getPage("pp_alerts")
         let o = (json.data(using: .utf8).flatMap { try? JSONSerialization.jsonObject(with: $0) }) as? [String: Any] ?? [:]
-        DispatchQueue.global(qos: .utility).async {
+        latest += 1
+        let mine = latest
+        turn.async {
             self.takeOff()
             guard o["on"] as? Bool == true else { return }
             let before = (o["offsets"] as? [Any] ?? []).compactMap { ($0 as? NSNumber)?.intValue }.filter { $0 > 0 }
             for d in o["deadlines"] as? [[String: Any]] ?? [] {
                 guard let gw = (d["gw"] as? NSNumber)?.intValue, let ms = (d["at"] as? NSNumber)?.doubleValue, gw > 0 else { continue }
                 let at = Date(timeIntervalSince1970: ms / 1000)
-                for m in before { self.set(gw, m, at, sound: AlertLook.soundOn(saved, "dl\(m)")) }
+                for m in before {
+                    // A newer set has come: this one is out of date.
+                    if DispatchQueue.main.sync(execute: { self.latest != mine }) { return }
+                    self.set(gw, m, at, sound: AlertLook.soundOn(saved, "dl\(m)"))
+                }
             }
         }
     }

@@ -1,0 +1,5 @@
+/Users/runner/work/pointpoacher-ios/pointpoacher-ios/PointPoacher/SelfTest.swift:182:109: warning: 'windows' was deprecated in iOS 15.0: Use UIWindowScene.windows on a relevant window scene instead
+/Users/runner/work/pointpoacher-ios/pointpoacher-ios/PointPoacher/SelfTest.swift:182:44: warning: 'windows' was deprecated in iOS 15.0: Use UIWindowScene.windows on a relevant window scene instead
+2026-12-25 06:28:29.892 appintentsmetadataprocessor[3107:15130] warning: Metadata extraction skipped. No AppIntents.framework dependency found.
+2026-12-25 06:29:03.770 appintentsmetadataprocessor[3715:17062] warning: Metadata extraction skipped. No AppIntents.framework dependency found.
+2026-12-25 06:29:10.775 appintentsmetadataprocessor[3985:17718] warning: Metadata extraction skipped. No AppIntents.framework dependency found.

@@ -1,0 +1,60 @@
+    t =     8.49s Open com.pointpoacher.app
+    t =     8.49s     Launch com.pointpoacher.app
+2026-12-25 06:39:57.978 xcodebuild[7538:30603] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+2026-12-25 06:39:57.978 xcodebuild[7538:30603] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =    88.50s         Setting up automation session
+    t =    97.93s         Wait for com.pointpoacher.app to idle
+    t =   105.08s Waiting 60.0s for "Allow" Button to exist
+    t =   106.09s     Checking `Expect predicate `existsNoRetry == 1` for object "Allow" Button`
+    t =   106.09s         Checking existence of `"Allow" Button`
+    t =   108.05s Added attachment named 'alerts-1-question'
+    t =   108.06s Tap "Allow" Button
+    t =   108.07s     Find the "Allow" Button
+    t =   108.36s     Check for interrupting elements affecting "Allow" Button
+    t =   108.76s     Synthesize event
+    t =   110.39s Pressing Home button
+    t =   110.86s Waiting 60.0s for "NotificationShortLookView" Any to exist
+    t =   111.87s     Checking `Expect predicate `existsNoRetry == 1` for object "NotificationShortLookView" Any`
+    t =   111.88s         Checking existence of `"NotificationShortLookView" Any`
+    t =   115.29s         Capturing element debug description
+    t =   115.91s     Checking `Expect predicate `existsNoRetry == 1` for object "NotificationShortLookView" Any`
+    t =   115.91s         Checking existence of `"NotificationShortLookView" Any`
+    t =   121.67s         Capturing element debug description
+    t =   121.92s     Checking `Expect predicate `existsNoRetry == 1` for object "NotificationShortLookView" Any`
+    t =   121.93s         Checking existence of `"NotificationShortLookView" Any`
+    t =   128.18s         Capturing element debug description
+    t =   128.89s     Checking `Expect predicate `existsNoRetry == 1` for object "NotificationShortLookView" Any`
+    t =   128.89s         Checking existence of `"NotificationShortLookView" Any`
+    t =   135.37s         Capturing element debug description
+    t =   135.87s     Checking `Expect predicate `existsNoRetry == 1` for object "NotificationShortLookView" Any`
+    t =   135.87s         Checking existence of `"NotificationShortLookView" Any`
+    t =   139.36s         Capturing element debug description
+    t =   139.87s     Checking `Expect predicate `existsNoRetry == 1` for object "NotificationShortLookView" Any`
+    t =   139.87s         Checking existence of `"NotificationShortLookView" Any`
+    t =   142.82s         Capturing element debug description
+    t =   142.92s     Checking `Expect predicate `existsNoRetry == 1` for object "NotificationShortLookView" Any`
+    t =   142.92s         Checking existence of `"NotificationShortLookView" Any`
+    t =   149.00s Added attachment named 'alerts-2-banner'
+    t =   149.02s Swipe down "NotificationShortLookView" Any
+    t =   149.03s     Find the "NotificationShortLookView" Any
+    t =   150.46s     Check for interrupting elements affecting "NotificationShortLookView" BannerNotification
+    t =   152.54s     Synthesize event
+    t =   152.59s         Failed: Unable to perform Swipe down on "NotificationShortLookView" BannerNotification: visible frame is empty, which may happen if the element is offscreen.
+    t =   152.59s         Requesting snapshot of accessibility hierarchy for app with pid 4386
+    t =   154.39s     Retrying `Swipe down "NotificationShortLookView" Any` (attempt #2)
+    t =   155.98s         Find the "NotificationShortLookView" BannerNotification
+    t =   156.87s         Check for interrupting elements affecting "NotificationShortLookView" BannerNotification
+    t =   157.38s         Synthesize event
+    t =   161.59s Added attachment named 'alerts-3-opened'
+    t =   161.93s Tear Down
+Test Case '-[AlertsUITests.AlertsUITests testAlertsShow]' passed (163.396 seconds).
+Test Suite 'AlertsUITests' passed at 2026-12-25 06:42:29.254.
+	 Executed 1 test, with 0 failures (0 unexpected) in 163.396 (163.403) seconds
+Test Suite 'AlertsUITests.xctest' passed at 2026-12-25 06:42:29.255.
+	 Executed 1 test, with 0 failures (0 unexpected) in 163.396 (163.405) seconds
+Test Suite 'All tests' passed at 2026-12-25 06:42:29.257.
+	 Executed 1 test, with 0 failures (0 unexpected) in 163.396 (163.409) seconds
+Test session results, code coverage, and logs:
+	/Users/runner/work/pointpoacher-ios/pointpoacher-ios/alerts.xcresult
+** TEST EXECUTE SUCCEEDED **
+Testing started

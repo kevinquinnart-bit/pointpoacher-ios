@@ -1,0 +1,89 @@
+# Point Poacher iPhone app - signed and sent to TestFlight (workflow v1, app 1.1.1). NOT RUN YET: it needs the paid Apple
+# Developer membership. By hand only, never on a push.
+#
+# What it needs, once the membership is paid (Settings > Secrets and variables > Actions of this project):
+#   APPLE_TEAM_ID   the ten letters and numbers Apple calls the Team ID
+#   ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8   an App Store Connect key with the Admin role, and the text of its .p8 file
+# and the app made once in App Store Connect with the bundle ID com.pointpoacher.app.
+# Apple's own tool makes the certificate, registers the two bundle IDs, the app group and the alerts by itself.
+name: TestFlight
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  send:
+    runs-on: macos-26
+    timeout-minutes: 60
+    env:
+      TEAM: ${{ secrets.APPLE_TEAM_ID }}
+      KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ISSUER: ${{ secrets.ASC_ISSUER_ID }}
+    steps:
+      - name: Is everything here
+        env:
+          KEY: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          for n in TEAM KEY_ID ISSUER KEY; do [ -n "${!n}" ] || { echo "::error::$n is missing"; exit 1; }; done
+          mkdir -p "$RUNNER_TEMP/keys" && printf '%s' "$KEY" > "$RUNNER_TEMP/keys/AuthKey_$KEY_ID.p8"
+
+      - uses: actions/checkout@v4
+
+      - name: Tools
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download -R yonaskolb/XcodeGen -p xcodegen.zip -D "$RUNNER_TEMP" && unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP" &&
+            echo "$RUNNER_TEMP/xcodegen/bin" >> "$GITHUB_PATH" || brew install xcodegen
+
+      # Alerts from the server, and the folder the app shares with the part of it that draws the alert cards, are only
+      # allowed in an app signed with the paid membership, so they are put in here and not in the free builds.
+      - name: Make the Xcode project
+        run: |
+          python3 - <<'P'
+          import plistlib
+          group = {'com.apple.security.application-groups': ['group.com.pointpoacher.app']}
+          plistlib.dump({**group, 'aps-environment': 'production'}, open('PointPoacher/App.entitlements', 'wb'))
+          plistlib.dump(group, open('AlertService/Alerts.entitlements', 'wb'))
+          t = open('project.yml', encoding='utf-8').read()
+          t = t.replace('PP_PUSH: "NO"', 'PP_PUSH: "YES"', 1)
+          t = t.replace('        INFOPLIST_FILE: PointPoacher/Info.plist\n', '        INFOPLIST_FILE: PointPoacher/Info.plist\n        CODE_SIGN_ENTITLEMENTS: PointPoacher/App.entitlements\n', 1)
+          t = t.replace('        INFOPLIST_FILE: AlertService/Info.plist\n', '        INFOPLIST_FILE: AlertService/Info.plist\n        CODE_SIGN_ENTITLEMENTS: AlertService/Alerts.entitlements\n', 1)
+          assert t.count('CODE_SIGN_ENTITLEMENTS') == 2 and 'PP_PUSH: "YES"' in t
+          open('project.yml', 'w', encoding='utf-8').write(t)
+          P
+          xcodegen generate
+
+      - name: Build and sign
+        run: |
+          set -o pipefail
+          xcodebuild -project PointPoacher.xcodeproj -scheme PointPoacher -configuration Release \
+            -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/pp.xcarchive" \
+            -allowProvisioningUpdates -authenticationKeyPath "$RUNNER_TEMP/keys/AuthKey_$KEY_ID.p8" \
+            -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER" \
+            DEVELOPMENT_TEAM="$TEAM" CODE_SIGN_STYLE=Automatic CURRENT_PROJECT_VERSION="${{ github.run_number }}" \
+            archive > archive.log 2>&1 || { grep -E "error:" archive.log | sort -u | head -30; exit 1; }
+
+      - name: Send it to TestFlight
+        run: |
+          cat > export.plist <<P
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>upload</string>
+            <key>teamID</key><string>$TEAM</string>
+            <key>signingStyle</key><string>automatic</string>
+          </dict></plist>
+          P
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/pp.xcarchive" -exportOptionsPlist export.plist \
+            -exportPath out -allowProvisioningUpdates \
+            -authenticationKeyPath "$RUNNER_TEMP/keys/AuthKey_$KEY_ID.p8" \
+            -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER" 2>&1 | tail -30
+
+      - name: Put the key away
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/keys"

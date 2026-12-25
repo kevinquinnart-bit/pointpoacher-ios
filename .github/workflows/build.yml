@@ -1,4 +1,4 @@
-# Point Poacher iPhone app - build and test on a simulated iPhone (workflow v10).
+# Point Poacher iPhone app - build and test on a simulated iPhone (workflow v11).
 # Runs on GitHub's Mac machines, free because this project is public. No Apple account or signing is needed for a
 # simulator build. The report at the end of each run has screenshots, the self-test results, the app for a simulator and the
 # app for a real iPhone, unsigned.
@@ -8,17 +8,23 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      mac:
+        description: Which of GitHub's Macs to build on
+        default: macos-26
+        type: choice
+        options: [macos-26, macos-26-intel, macos-15, macos-15-intel]
 
 permissions:
   contents: write
 
 concurrency:
-  group: iphone-build
+  group: iphone-build-${{ inputs.mac || 'macos-26' }}
   cancel-in-progress: true
 
 jobs:
   build:
-    runs-on: macos-26
+    runs-on: ${{ inputs.mac || 'macos-26' }}
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
@@ -35,7 +41,7 @@ jobs:
         run: |
           set -o pipefail
           xcodebuild -project PointPoacher.xcodeproj -scheme PointPoacher -configuration Debug \
-            -destination 'generic/platform=iOS Simulator' ONLY_ACTIVE_ARCH=NO ARCHS=arm64 \
+            -destination 'generic/platform=iOS Simulator' ONLY_ACTIVE_ARCH=NO ARCHS="$(uname -m)" \
             -derivedDataPath build CODE_SIGNING_ALLOWED=NO build-for-testing > build.log 2>&1 || true
           grep -E "error:|warning: .*\.swift|TEST BUILD|BUILD" build.log | sort -u | head -60
           grep -E "error:" build.log | sort -u | head -20 | while IFS= read -r l; do echo "::error title=Build::${l#"$PWD"/}"; done

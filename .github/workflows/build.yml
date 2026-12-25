@@ -1,4 +1,4 @@
-# Point Poacher iPhone app - build and test on a simulated iPhone (workflow v12).
+# Point Poacher iPhone app - build and test on a simulated iPhone (workflow v13).
 # Runs on GitHub's Mac machines, free because this project is public. No Apple account or signing is needed for a
 # simulator build. The report at the end of each run has screenshots, the self-test results, the app for a simulator and the
 # app for a real iPhone, unsigned.
@@ -48,7 +48,7 @@ jobs:
             -destination 'generic/platform=iOS Simulator' ONLY_ACTIVE_ARCH=NO ARCHS="$(uname -m)" \
             -derivedDataPath build CODE_SIGNING_ALLOWED=NO build-for-testing > build.log 2>&1 || true
           grep -E "error:|warning: .*\.swift|TEST BUILD|BUILD" build.log | sort -u | head -60
-          grep -E "error:" build.log | sort -u | head -20 | while IFS= read -r l; do echo "::error title=Build::${l#"$PWD"/}"; done
+          { { grep -E "error:" build.log || true; } | sort -u | head -20 | while IFS= read -r l; do echo "::error title=Build::${l#"$PWD"/}"; done; } 
           grep -q "TEST BUILD SUCCEEDED" build.log
 
       - name: Start a simulated iPhone

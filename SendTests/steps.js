@@ -1,4 +1,4 @@
-/* Point Poacher iPhone app - steps.js v2, 1 Jan 2027. TEST ONLY, never in the app people get.
+/* Point Poacher iPhone app - steps.js v3, 1 Jan 2027. TEST ONLY, never in the app people get.
    What a person does to send each thing to FPL, one step after another, on the pretend FPL in pretend-fpl.js. The page says where the next button is; a finger (AlertsUITests/SendUITests.swift) presses there, and a button that is
    covered, off the screen or dead fails the step. Every step is then checked against what the pretend FPL was sent and holds. It carries on where it was if the page is loaded again or the app is closed and opened. */
 (function () {
@@ -17,6 +17,8 @@
   function onScreen(x) { var r = x.getBoundingClientRect(); return r.width > 6 && r.height > 6 && getComputedStyle(x).visibility !== 'hidden'; }
   function top(x) { var r = x.getBoundingClientRect(), e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !!e && (e === x || x.contains(e)); }
   function find(what) { var L = typeof what === 'string' ? [].slice.call(document.querySelectorAll(what)) : [].slice.call(document.querySelectorAll('button,[onclick],a,[role=button]')).filter(function (x) { return what.test(words(x)); }); L = L.filter(onScreen); L = L.filter(function (x) { return !L.some(function (y) { return y !== x && x.contains(y); }); }); return L; }
+  /* on a slow Mac the page can draw the same button again while the finger is on its way: what was touched is then a new copy of it, not the one picked out */
+  function same(t, what) { for (var e = t; e && e.nodeType === 1 && e !== document.body; e = e.parentElement) { if (typeof what === 'string' ? e.matches(what) : e.matches('button,[onclick],a,[role=button]') && what.test(words(e))) return true; } return false; }
   /* asks the finger to press it, and waits for the page to feel it there */
   async function tap(what, name, ms) {
     name = name || String(what); var x = await until(function () { var L = find(what); return L.filter(top)[0] || L[0]; }, ms || 25000, 'never saw ' + name), last = '';
@@ -28,7 +30,7 @@
       await until(function () { return clicks.length > n0 || (window.__ppPhoneFelt || 0) > f0; }, 200000, name + ': the finger never came'); await until(function () { return clicks.length > n0; }, 7000, '').catch(function () {}); if (clicks.length > n0) break;
       M.mem.missed = (M.mem.missed || []).concat(name); save(); say('missed|' + name + ': the phone felt it and the page did not; starts seen ' + starts + ', on top now ' + (top(x) ? 'the button' : 'something else')); await wait(800); }   /* a person presses again */
     must(clicks.length > n0, name + ': pressed three times, the phone felt it and the page did not'); await wait(350);
-    var c = clicks.slice(n0); if (!c.some(function (z) { return z.k === 'click'; })) { (M.mem.noClick = M.mem.noClick || []).push(name); save(); say('note|' + name + ': touched, and no click came'); } if (!c.some(function (z) { return z.t === x || x.contains(z.t) || z.t.contains && z.t.contains(x); })) throw new Error(name + ': the finger landed on ' + (c[0].t.id || words(c[0].t).slice(0, 40) || c[0].t.tagName)); if (!c.some(function (z) { return z.real; })) throw new Error(name + ': not a real touch');
+    var c = clicks.slice(n0); if (!c.some(function (z) { return z.k === 'click'; })) { (M.mem.noClick = M.mem.noClick || []).push(name); save(); say('note|' + name + ': touched, and no click came'); } if (!c.some(function (z) { return z.t === x || x.contains(z.t) || z.t.contains && z.t.contains(x) || same(z.t, what); })) throw new Error(name + ': the finger landed on ' + (c[0].t.id || words(c[0].t).slice(0, 40) || c[0].t.tagName)); if (!c.some(function (z) { return z.real; })) throw new Error(name + ': not a real touch');
   }
   async function shot(n) { say('shot|' + n); await wait(1500); }
   async function away(s) { var h = 0, f = function () { if (document.visibilityState === 'hidden') h = Date.now(); }; document.addEventListener('visibilitychange', f); say('home|' + s); await until(function () { return h && document.visibilityState === 'visible'; }, (s + 90) * 1000, 'the page was never told it had been put away and brought back'); document.removeEventListener('visibilitychange', f); await wait(1500); }

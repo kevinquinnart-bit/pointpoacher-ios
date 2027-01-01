@@ -1,4 +1,4 @@
-/* Point Poacher iPhone app - steps.js v3, 1 Jan 2027. TEST ONLY, never in the app people get.
+/* Point Poacher iPhone app - steps.js v4, 1 Jan 2027. TEST ONLY, never in the app people get.
    What a person does to send each thing to FPL, one step after another, on the pretend FPL in pretend-fpl.js. The page says where the next button is; a finger (AlertsUITests/SendUITests.swift) presses there, and a button that is
    covered, off the screen or dead fails the step. Every step is then checked against what the pretend FPL was sent and holds. It carries on where it was if the page is loaded again or the app is closed and opened. */
 (function () {

@@ -1,4 +1,4 @@
-/* Point Poacher iPhone app - steps.js v4, 1 Jan 2027. TEST ONLY, never in the app people get.
+/* Point Poacher iPhone app - steps.js v5, 1 Jan 2027. TEST ONLY, never in the app people get.
    What a person does to send each thing to FPL, one step after another, on the pretend FPL in pretend-fpl.js. The page says where the next button is; a finger (AlertsUITests/SendUITests.swift) presses there, and a button that is
    covered, off the screen or dead fails the step. Every step is then checked against what the pretend FPL was sent and holds. It carries on where it was if the page is loaded again or the app is closed and opened. */
 (function () {
@@ -20,7 +20,7 @@
   /* on a slow Mac the page can draw the same button again while the finger is on its way: what was touched is then a new copy of it, not the one picked out */
   function same(t, what) { for (var e = t; e && e.nodeType === 1 && e !== document.body; e = e.parentElement) { if (typeof what === 'string' ? e.matches(what) : e.matches('button,[onclick],a,[role=button]') && what.test(words(e))) return true; } return false; }
   /* asks the finger to press it, and waits for the page to feel it there */
-  async function tap(what, name, ms) {
+  async function tap(what, name, ms, more) {
     name = name || String(what); var x = await until(function () { var L = find(what); return L.filter(top)[0] || L[0]; }, ms || 25000, 'never saw ' + name), last = '';
     for (var i = 0; i < 40; i++) { if (!top(x)) { var L = find(what); x = L.filter(top)[0] || L[0] || x; if (!top(x)) x.scrollIntoView({ block: 'center' }); } var r = x.getBoundingClientRect(), k = [r.left, r.top, r.width].map(Math.round).join(); if (k === last && top(x)) break; last = k; await wait(250); }
     if (!top(x)) { var q = x.getBoundingClientRect(), o = document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2); throw new Error(name + ' is covered by ' + (o ? (o.id || words(o).slice(0, 40) || o.tagName) : 'nothing: it is off the screen')); }
@@ -46,7 +46,9 @@
   function must(ok, why) { if (!ok) throw new Error(why); }
   async function home() { if (!onPitch()) { if (document.getElementById('advisorModal')) await tap('#advisorModal [onclick*="closeAdvisorAndReturnToSquad"]', 'the Planner\u2019s cross'); await wait(900);
     /* while a gameweek is being played the app opens on Review: the team for the next one is behind Plan, where a person has to press first */
-    var p = document.getElementById('mtabStatus'); if (!onPitch() && p && onScreen(p) && !p.classList.contains('active')) await tap('#mtabStatus', 'Plan'); } await until(onPitch, 20000, 'the pitch never came back'); await wait(800); }
+    var p = document.getElementById('mtabStatus'); if (!onPitch() && p && onScreen(p) && !p.classList.contains('active')) { await tap('#mtabStatus', 'Plan'); await still(); } } await until(onPitch, 20000, 'the pitch never came back'); await wait(800); }
+  /* the shirts slide from their places on Review to their places on Plan: on a slow Mac that takes seconds, and a shirt measured on the way is not where the finger will find it (1 Jan, Wirtz) */
+  async function still() { var was = '', n = 0; for (var i = 0; i < 80 && n < 6; i++) { await wait(250); var k = [].map.call(document.querySelectorAll('[onclick^="pitchTap("]'), function (x) { var r = x.getBoundingClientRect(); return Math.round(r.left) + ',' + Math.round(r.top) + ',' + Math.round(r.width); }).join(' '); n = k && k === was ? n + 1 : 0; was = k; } }
   function onPitch() { var e = document.querySelector('[onclick="pitchTap(' + F.st.picks[6].element + ')"]'); return e && onScreen(e) && top(e); }
   async function act(id, re, name) { await home(); await tap('[onclick="pitchTap(' + id + ')"]', nm(id) + '\u2019s shirt'); await tap('#ppActsTab_' + id, 'Actions'); await tap(re, name); }
   async function yes() { await until(function () { return document.getElementById('ppSaveAsk'); }, 15000, 'Save Lineup? never came up'); await tap(/^Yes, Save$/, 'Yes, Save'); }

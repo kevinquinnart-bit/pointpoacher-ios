@@ -1,0 +1,40 @@
+    t =   506.74s Open com.pointpoacher.app
+    t =   506.74s     Launch com.pointpoacher.app
+2027-01-01 07:44:47.932 xcodebuild[10292:34314] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+2027-01-01 07:44:47.932 xcodebuild[10292:34314] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =   507.82s         Setting up automation session
+    t =   510.30s         Wait for com.pointpoacher.app to idle
+    t =   512.80s Waiting 90.0s for "ppSendTest" StaticText to exist
+    t =   513.82s     Checking `Expect predicate `existsNoRetry == 1` for object "ppSendTest" StaticText`
+    t =   513.83s         Checking existence of `"ppSendTest" StaticText`
+    t =   514.10s Checking existence of `"ppSendTest" StaticText`
+    t =   514.12s Find the "ppSendTest" StaticText
+    t =   514.42s Checking existence of `"ppSendTest" StaticText`
+    t =   514.47s Find the "ppSendTest" StaticText
+    t =   515.03s Checking existence of `"ppSendTest" StaticText`
+    t =   515.59s Find the "ppSendTest" StaticText
+    t =   515.86s Checking existence of `"ppSendTest" StaticText`
+    t =   516.83s Find the "ppSendTest" StaticText
+    t =   517.71s Checking existence of `"ppSendTest" StaticText`
+    t =   517.74s Find the "ppSendTest" StaticText
+    t =   518.27s Checking existence of `"ppSendTest" StaticText`
+    t =   518.38s Find the "ppSendTest" StaticText
+    t =   519.32s Checking existence of `"ppSendTest" StaticText`
+    t =   520.66s Find the "ppSendTest" StaticText
+    t =   525.37s Checking existence of `"ppSendTest" StaticText`
+    t =   529.85s Find the "ppSendTest" StaticText
+    t =   535.07s Checking existence of `"ppSendTest" StaticText`
+    t =   537.81s Find the "ppSendTest" StaticText
+    t =   538.85s Tear Down
+Test Case '-[AlertsUITests.SendUITests testSends]' passed (551.423 seconds).
+Test Suite 'SendUITests' passed at 2027-01-01 07:45:32.547.
+	 Executed 1 test, with 0 failures (0 unexpected) in 551.423 (551.429) seconds
+Test Suite 'AlertsUITests.xctest' passed at 2027-01-01 07:45:32.548.
+	 Executed 1 test, with 0 failures (0 unexpected) in 551.423 (551.431) seconds
+Test Suite 'Selected tests' passed at 2027-01-01 07:45:32.550.
+	 Executed 1 test, with 0 failures (0 unexpected) in 551.423 (551.433) seconds
+2027-01-01 07:45:43.876059+0000 AlertsUITests-Runner[15116:68159] [Default] Xcode took 11.14 seconds to acknowledge that testing finished.
+Test session results, code coverage, and logs:
+	/Users/runner/work/pointpoacher-ios/pointpoacher-ios/sends.xcresult
+** TEST EXECUTE SUCCEEDED **
+Testing started

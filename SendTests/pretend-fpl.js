@@ -89,5 +89,5 @@
     return real(u, o);
   };
   try { var sb = navigator.sendBeacon; if (sb) navigator.sendBeacon = function (u) { F.blocked.push('beacon ' + u); return true; }; } catch (e) {}
-  var xo = XMLHttpRequest.prototype.open; XMLHttpRequest.prototype.open = function (m, u) { if (String(m).toUpperCase() !== 'GET') { F.blocked.push('xhr ' + m + ' ' + u); throw new Error('blocked in the test'); } return xo.apply(this, arguments); };
+  var xo = XMLHttpRequest.prototype.open; XMLHttpRequest.prototype.open = function (m, u) { if (/\/cdn-cgi\//.test(u)) return xo.call(this, 'GET', '/version'); /* Cloudflare's own page timer */ if (String(m).toUpperCase() !== 'GET') { F.blocked.push('xhr ' + m + ' ' + u); throw new Error('blocked in the test'); } return xo.apply(this, arguments); };
 })();

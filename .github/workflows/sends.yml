@@ -1,4 +1,4 @@
-# Point Poacher iPhone app - every kind of send, pressed by a finger on a simulated iPhone (workflow v2, 1 Jan 2027).
+# Point Poacher iPhone app - every kind of send, pressed by a finger on a simulated iPhone (workflow v3, 1 Jan 2027).
 # The live app page, the app's own frame, and a pretend FPL inside the page (SendTests/): nobody signs in, nothing reaches FPL
 # and nothing is kept on Point Poacher's server. By hand only. Free: this project is public.
 # The result, with pictures: https://github.com/kevinquinnart-bit/pointpoacher-ios/blob/report-sends/README.md
@@ -9,7 +9,7 @@ on:
     inputs:
       mac:
         description: Which of GitHub's Macs to run on
-        default: macos-26-intel
+        default: macos-26
         type: choice
         options: [macos-26-intel, macos-26, macos-15, macos-15-intel]
 
@@ -17,12 +17,12 @@ permissions:
   contents: write
 
 concurrency:
-  group: send-test-${{ inputs.mac || 'macos-26-intel' }}
+  group: send-test-${{ inputs.mac || 'macos-26' }}
   cancel-in-progress: true
 
 jobs:
   sends:
-    runs-on: ${{ inputs.mac || 'macos-26-intel' }}
+    runs-on: ${{ inputs.mac || 'macos-26' }}
     timeout-minutes: 75
     steps:
       - uses: actions/checkout@v4
@@ -83,6 +83,14 @@ jobs:
 
       - name: Read the results
         run: python3 .github/check_sends.py report
+
+      # The test parts are left out of this one: it must build without them.
+      - name: Build for a real iPhone, unsigned
+        if: always()
+        run: |
+          xcodebuild -project PointPoacher.xcodeproj -scheme PointPoacher -configuration Release -destination 'generic/platform=iOS' \
+            -derivedDataPath device CODE_SIGNING_ALLOWED=NO build > device.log 2>&1 && echo built | tee report/device.txt || { grep -E "error:" device.log | sort -u | head; exit 1; }
+          ! strings device/Build/Products/Release-iphoneos/PointPoacher.app/PointPoacher | grep -q PP_SENDTEST_JS
 
       - uses: actions/upload-artifact@v4
         if: always()

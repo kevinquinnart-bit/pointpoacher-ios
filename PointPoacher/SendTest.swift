@@ -56,8 +56,8 @@ enum SendTest {
         switch p[1] {
         case "shot":
             if p.count > 2 { snap(p[2], vc) }
-        case "res":
-            note(p.dropFirst(2).joined(separator: " "))
+        case "res", "note":
+            note((p[1] == "note" ? "   " : "") + p.dropFirst(2).joined(separator: " "))
         case "tap":
             guard p.count > 3, let x = Double(p[2]), let y = Double(p[3]) else { return }
             let at = vc.webView.convert(CGPoint(x: x, y: y), to: nil)

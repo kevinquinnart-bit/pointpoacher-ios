@@ -10,6 +10,7 @@
   var wait = function (ms) { return new Promise(function (z) { setTimeout(z, ms); }); };
   async function until(f, ms, words) { var t = Date.now(); for (;;) { var v = null; try { v = f(); } catch (e) {} if (v) return v; if (Date.now() - t > ms) throw new Error(words); await wait(200); } }
   ['click', 'touchend'].forEach(function (k) { document.addEventListener(k, function (e) { clicks.push({ k: k, t: e.target, real: e.isTrusted }); }, true); });
+  var starts = 0; document.addEventListener('touchstart', function () { starts++; }, true);
   window.addEventListener('error', function (e) { var m = String(e.message || ''); if (m && !/ResizeObserver loop/.test(m)) errs.push(m + ' @' + e.lineno); });
   window.addEventListener('unhandledrejection', function (e) { errs.push('promise: ' + String(e.reason && (e.reason.message || e.reason)).slice(0, 160)); });
   function words(x) { return (x.innerText || x.getAttribute('aria-label') || '').replace(/\s+/g, ' ').trim(); }
@@ -22,7 +23,9 @@
     for (var i = 0; i < 40; i++) { if (!top(x)) { var L = find(what); x = L.filter(top)[0] || L[0] || x; if (!top(x)) x.scrollIntoView({ block: 'center' }); } var r = x.getBoundingClientRect(), k = [r.left, r.top, r.width].map(Math.round).join(); if (k === last && top(x)) break; last = k; await wait(250); }
     if (!top(x)) { var q = x.getBoundingClientRect(), o = document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2); throw new Error(name + ' is covered by ' + (o ? (o.id || words(o).slice(0, 40) || o.tagName) : 'nothing: it is off the screen')); }
     var b = x.getBoundingClientRect(), n0 = clicks.length; say('tap|' + Math.round(b.left + b.width / 2) + '|' + Math.round(b.top + b.height / 2) + '|' + name);
-    await until(function () { return clicks.length > n0; }, 30000, name + ': the finger pressed and the page felt nothing'); await wait(350);
+    for (var g = 0; g < 3 && clicks.length === n0; g++) { await until(function () { return clicks.length > n0; }, g ? 15000 : 20000, '').catch(function () {}); if (clicks.length > n0 || g === 2) break;
+      M.mem.missed = (M.mem.missed || []).concat(name); save(); say('missed|' + name + ': nothing felt; starts seen ' + starts + ', on top now ' + (top(x) ? 'the button' : 'something else')); await wait(600); say('tap|' + Math.round(b.left + b.width / 2) + '|' + Math.round(b.top + b.height / 2) + '|' + name + ', again'); }   /* a person presses again */
+    must(clicks.length > n0, name + ': pressed three times and the page felt nothing'); await wait(350);
     var c = clicks.slice(n0); if (!c.some(function (z) { return z.k === 'click'; })) { (M.mem.noClick = M.mem.noClick || []).push(name); save(); say('note|' + name + ': touched, and no click came'); } if (!c.some(function (z) { return z.t === x || x.contains(z.t) || z.t.contains && z.t.contains(x); })) throw new Error(name + ': the finger landed on ' + (c[0].t.id || words(c[0].t).slice(0, 40) || c[0].t.tagName)); if (!c.some(function (z) { return z.real; })) throw new Error(name + ': not a real touch');
   }
   async function shot(n) { say('shot|' + n); await wait(1500); }

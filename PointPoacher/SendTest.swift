@@ -6,9 +6,30 @@
 // saved by the app itself, in Documents/sendtest.
 #if DEBUG
 import UIKit
+import UIKit.UIGestureRecognizerSubclass
 import WebKit
 
+/// Sees every touch the phone gives the app and takes none of them, so a press the page never felt can be told from one that never came.
+private final class TouchWatcher: UIGestureRecognizer {
+    override init(target: Any?, action: Selector?) {
+        super.init(target: target, action: action)
+        cancelsTouchesInView = false; delaysTouchesBegan = false; delaysTouchesEnded = false
+    }
+    override func touchesBegan(_ t: Set<UITouch>, with e: UIEvent) { if let p = t.first?.location(in: nil) { SendTest.felt("down", p) } }
+    override func touchesEnded(_ t: Set<UITouch>, with e: UIEvent) { if let p = t.first?.location(in: nil) { SendTest.felt("up", p) }; state = .failed }
+    override func touchesCancelled(_ t: Set<UITouch>, with e: UIEvent) { if let p = t.first?.location(in: nil) { SendTest.felt("cancelled", p) }; state = .failed }
+    override func canPrevent(_ g: UIGestureRecognizer) -> Bool { false }
+    override func canBePrevented(by g: UIGestureRecognizer) -> Bool { false }
+}
+
 enum SendTest {
+    private static var touches: [String] = []
+    private static var watching = false
+    static func felt(_ what: String, _ p: CGPoint) {
+        let f = DateFormatter(); f.dateFormat = "HH:mm:ss.SSS"
+        touches.append("\(f.string(from: Date())) \(what) \(Int(p.x)),\(Int(p.y))")
+        if touches.count > 12 { touches.removeFirst(touches.count - 12) }
+    }
     private static let env = ProcessInfo.processInfo.environment
     static let js = env["PP_SENDTEST_JS"] ?? ""
     static var on: Bool { !js.isEmpty }
@@ -53,7 +74,10 @@ enum SendTest {
     static func say(_ text: String, _ vc: AppViewController) {
         let p = text.components(separatedBy: "|")
         guard p.count > 1 else { return }
+        if !watching, let w = vc.view.window { watching = true; w.addGestureRecognizer(TouchWatcher(target: nil, action: nil)) }
         switch p[1] {
+        case "missed":
+            note("   " + p.dropFirst(2).joined(separator: " ") + " | the phone's own last touches: " + touches.suffix(6).joined(separator: ", "))
         case "shot":
             if p.count > 2 { snap(p[2], vc) }
         case "res", "note":

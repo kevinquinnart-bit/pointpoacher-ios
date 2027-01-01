@@ -1,0 +1,40 @@
+    t =   532.85s Checking existence of `"ppSendTest" StaticText`
+    t =   532.87s Find the "ppSendTest" StaticText
+    t =   533.06s Checking existence of `"ppSendTest" StaticText`
+    t =   533.09s Find the "ppSendTest" StaticText
+    t =   533.29s Checking existence of `"ppSendTest" StaticText`
+    t =   533.30s Find the "ppSendTest" StaticText
+    t =   533.49s Checking existence of `"ppSendTest" StaticText`
+    t =   533.50s Find the "ppSendTest" StaticText
+    t =   533.68s Checking existence of `"ppSendTest" StaticText`
+    t =   533.70s Find the "ppSendTest" StaticText
+    t =   533.89s Checking existence of `"ppSendTest" StaticText`
+    t =   533.93s Find the "ppSendTest" StaticText
+    t =   534.13s Checking existence of `"ppSendTest" StaticText`
+    t =   534.16s Find the "ppSendTest" StaticText
+    t =   534.56s Checking existence of `"ppSendTest" StaticText`
+    t =   534.59s Find the "ppSendTest" StaticText
+    t =   534.77s Checking existence of `"ppSendTest" StaticText`
+    t =   534.79s Find the "ppSendTest" StaticText
+    t =   534.96s Checking existence of `"ppSendTest" StaticText`
+    t =   534.98s Find the "ppSendTest" StaticText
+    t =   535.16s Checking existence of `"ppSendTest" StaticText`
+    t =   535.17s Find the "ppSendTest" StaticText
+    t =   535.36s Checking existence of `"ppSendTest" StaticText`
+    t =   535.37s Find the "ppSendTest" StaticText
+    t =   535.56s Checking existence of `"ppSendTest" StaticText`
+    t =   535.57s Find the "ppSendTest" StaticText
+    t =   535.75s Checking existence of `"ppSendTest" StaticText`
+    t =   535.76s Find the "ppSendTest" StaticText
+    t =   535.88s Tear Down
+Test Case '-[AlertsUITests.SendUITests testSends]' passed (538.279 seconds).
+Test Suite 'SendUITests' passed at 2027-01-01 21:22:14.538.
+	 Executed 1 test, with 0 failures (0 unexpected) in 538.279 (538.283) seconds
+Test Suite 'AlertsUITests.xctest' passed at 2027-01-01 21:22:14.539.
+	 Executed 1 test, with 0 failures (0 unexpected) in 538.279 (538.284) seconds
+Test Suite 'Selected tests' passed at 2027-01-01 21:22:14.539.
+	 Executed 1 test, with 0 failures (0 unexpected) in 538.279 (538.285) seconds
+Test session results, code coverage, and logs:
+	/Users/runner/work/pointpoacher-ios/pointpoacher-ios/sends.xcresult
+** TEST EXECUTE SUCCEEDED **
+Testing started

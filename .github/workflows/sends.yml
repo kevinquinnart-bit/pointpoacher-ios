@@ -1,4 +1,4 @@
-# Point Poacher iPhone app - every kind of send, pressed by a finger on a simulated iPhone (workflow v3, 1 Jan 2027).
+# Point Poacher iPhone app - every kind of send, pressed by a finger on a simulated iPhone (workflow v4, 1 Jan 2027).
 # The live app page, the app's own frame, and a pretend FPL inside the page (SendTests/): nobody signs in, nothing reaches FPL
 # and nothing is kept on Point Poacher's server. By hand only. Free: this project is public.
 # The result, with pictures: https://github.com/kevinquinnart-bit/pointpoacher-ios/blob/report-sends/README.md
@@ -12,12 +12,15 @@ on:
         default: macos-26
         type: choice
         options: [macos-26-intel, macos-26, macos-15, macos-15-intel]
+      tag:
+        description: A word to tell runs started together apart (the page of each is the branch report-sends-WORD)
+        default: ''
 
 permissions:
   contents: write
 
 concurrency:
-  group: send-test-${{ inputs.mac || 'macos-26' }}
+  group: send-test-${{ inputs.mac || 'macos-26' }}-${{ inputs.tag }}
   cancel-in-progress: true
 
 jobs:
@@ -104,15 +107,18 @@ jobs:
 
       - name: Publish the report page
         if: always()
+        env:
+          TAG: ${{ inputs.tag }}
         run: |
           set -e
           mkdir -p /tmp/pub && cd /tmp/pub
+          B=report-sends${TAG:+-$TAG}
           cp "$GITHUB_WORKSPACE"/report/* . 2>/dev/null || true
           [ -f README.md ] || echo "# The send test did not get far enough to report" > README.md
           printf '\nRun: %s/%s/actions/runs/%s\n' "${{ github.server_url }}" "${{ github.repository }}" "${{ github.run_id }}" >> README.md
-          git init -q -b report-sends
+          git init -q -b "$B"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
           git commit -qm "Send test ${{ github.run_id }}"
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" report-sends
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" "$B"

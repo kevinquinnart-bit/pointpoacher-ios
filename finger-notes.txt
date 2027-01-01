@@ -1,0 +1,40 @@
+    t =  1344.07s Checking existence of `"ppSendTest" StaticText`
+    t =  1344.09s Find the "ppSendTest" StaticText
+    t =  1345.38s Checking existence of `"ppSendTest" StaticText`
+    t =  1348.18s Find the "ppSendTest" StaticText
+    t =  1350.45s Checking existence of `"ppSendTest" StaticText`
+    t =  1350.51s Find the "ppSendTest" StaticText
+    t =  1351.53s Checking existence of `"ppSendTest" StaticText`
+    t =  1352.25s Find the "ppSendTest" StaticText
+    t =  1352.74s Checking existence of `"ppSendTest" StaticText`
+    t =  1352.84s Find the "ppSendTest" StaticText
+    t =  1353.65s Checking existence of `"ppSendTest" StaticText`
+    t =  1353.78s Find the "ppSendTest" StaticText
+    t =  1357.26s Tap Target Application 'com.pointpoacher.app'[0.00, 0.00] -> (355.0, 178.0)
+    t =  1357.26s     Wait for com.pointpoacher.app to idle
+    t =  1357.46s     Find the Target Application 'com.pointpoacher.app'
+    t =  1358.31s     Check for interrupting elements affecting "Point Poacher" Application
+    t =  1358.43s     Synthesize event
+    t =  1358.49s         Find the Target Application 'com.pointpoacher.app'
+    t =  1358.72s         Find the Target Application 'com.pointpoacher.app'
+    t =  1359.30s         Find the Target Application 'com.pointpoacher.app'
+    t =  1360.00s     Wait for com.pointpoacher.app to idle
+    t =  1361.94s Checking existence of `"ppSendTest" StaticText`
+    t =  1364.50s Find the "ppSendTest" StaticText
+    t =  1366.24s Checking existence of `"ppSendTest" StaticText`
+    t =  1367.59s Find the "ppSendTest" StaticText
+    t =  1368.98s Checking existence of `"ppSendTest" StaticText`
+    t =  1369.99s Find the "ppSendTest" StaticText
+    t =  1371.23s Tear Down
+Test Case '-[AlertsUITests.SendUITests testSends]' passed (1385.725 seconds).
+Test Suite 'SendUITests' passed at 2027-01-01 23:04:59.207.
+	 Executed 1 test, with 0 failures (0 unexpected) in 1385.725 (1385.734) seconds
+Test Suite 'AlertsUITests.xctest' passed at 2027-01-01 23:04:59.212.
+	 Executed 1 test, with 0 failures (0 unexpected) in 1385.725 (1385.739) seconds
+Test Suite 'Selected tests' passed at 2027-01-01 23:04:59.212.
+	 Executed 1 test, with 0 failures (0 unexpected) in 1385.725 (1385.741) seconds
+2027-01-01 23:06:47.523508+0000 AlertsUITests-Runner[12041:39079] [Default] Xcode took 107.98 seconds to acknowledge that testing finished.
+Test session results, code coverage, and logs:
+	/Users/runner/work/pointpoacher-ios/pointpoacher-ios/sends.xcresult
+** TEST EXECUTE SUCCEEDED **
+Testing started

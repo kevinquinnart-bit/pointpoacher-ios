@@ -1,0 +1,40 @@
+    t =   217.19s         Find the Target Application 'com.pointpoacher.app'
+    t =   218.13s         Find the Target Application 'com.pointpoacher.app'
+    t =   218.89s     Wait for com.pointpoacher.app to idle
+    t =   221.97s Checking existence of `"ppSendTest" StaticText`
+    t =   232.04s Find the "ppSendTest" StaticText
+    t =   232.61s Tap Target Application 'com.pointpoacher.app'[0.00, 0.00] -> (67.0, 474.0)
+    t =   232.61s     Wait for com.pointpoacher.app to idle
+    t =   232.62s     Find the Target Application 'com.pointpoacher.app'
+    t =   232.71s     Check for interrupting elements affecting "Point Poacher" Application
+    t =   232.97s     Synthesize event
+    t =   232.98s         Find the Target Application 'com.pointpoacher.app'
+    t =   233.78s         Find the Target Application 'com.pointpoacher.app'
+    t =   235.85s         Find the Target Application 'com.pointpoacher.app'
+    t =   236.41s     Wait for com.pointpoacher.app to idle
+    t =   236.88s Checking existence of `"ppSendTest" StaticText`
+    t =   251.30s Find the "ppSendTest" StaticText
+    t =   279.13s Tap Target Application 'com.pointpoacher.app'[0.00, 0.00] -> (201.0, 196.0)
+    t =   279.13s     Wait for com.pointpoacher.app to idle
+    t =   282.69s     Find the Target Application 'com.pointpoacher.app'
+    t =   317.46s         Find the Target Application 'com.pointpoacher.app' (retry 1)
+    t =   355.14s         Find the Target Application 'com.pointpoacher.app' (retry 2)
+    t =   394.40s         Collecting debug information to assist test failure triage
+    t =   394.44s             Requesting snapshot of accessibility hierarchy for app with pid 15436
+    t =   460.65s         Requesting snapshot of accessibility hierarchy for app with pid 15436
+/Users/runner/work/pointpoacher-ios/pointpoacher-ios/AlertsUITests/SendUITests.swift:31: error: -[AlertsUITests.SendUITests testSends] : Failed to get matching snapshot: Timed out while evaluating UI query.
+    t =   627.65s Tear Down
+Test Case '-[AlertsUITests.SendUITests testSends]' failed (652.229 seconds).
+Test Suite 'SendUITests' failed at 2027-01-01 09:51:38.669.
+	 Executed 1 test, with 1 failure (0 unexpected) in 652.229 (652.577) seconds
+Test Suite 'AlertsUITests.xctest' failed at 2027-01-01 09:51:38.756.
+	 Executed 1 test, with 1 failure (0 unexpected) in 652.229 (652.665) seconds
+Test Suite 'Selected tests' failed at 2027-01-01 09:51:38.762.
+	 Executed 1 test, with 1 failure (0 unexpected) in 652.229 (652.671) seconds
+2027-01-01 09:52:24.014093+0000 AlertsUITests-Runner[14503:55462] [Default] Xcode took 39.86 seconds to acknowledge that testing finished.
+Test session results, code coverage, and logs:
+	/Users/runner/work/pointpoacher-ios/pointpoacher-ios/sends.xcresult
+Failing tests:
+	SendUITests.testSends()
+** TEST EXECUTE FAILED **
+Testing started

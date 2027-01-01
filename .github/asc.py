@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""asc.py v2 (1 Jan 2027) - what the TestFlight workflow asks Apple, with the App Store Connect key in the secret APPLE_KEY.
+"""asc.py v3 (1 Jan 2027) - what the TestFlight workflow asks Apple, with the App Store Connect key in the secret APPLE_KEY.
 
 APPLE_KEY is one line, made by Kevin's key page: PP1.<key id>.<issuer id>.<the .p8 text without its first and last line>
   asc.py unpack FOLDER   write FOLDER/AuthKey_<id>.p8 and put KEY_ID, ISSUER and KEY_FILE in $GITHUB_ENV
   asc.py check           is the key good, are the two bundle IDs there (made if not), is the app there, which builds has it
   asc.py team            the same, and puts TEAM in $GITHUB_ENV, whether the app is there or not
   asc.py ready           the same, but stops if the app is not there, and puts TEAM (Apple's Team ID) in $GITHUB_ENV
+  asc.py cert FOLDER     Apple's distribution certificate and the two App Store profiles, ready to sign with: FOLDER/dist.p12, FOLDER/app.mobileprovision, FOLDER/ext.mobileprovision, and P12_PASS in $GITHUB_ENV
   asc.py wait NUMBER     wait for Apple to finish with that build, then put it in front of the testers
 Nothing of the key is ever printed."""
 import base64, json, os, re, sys, time, urllib.error, urllib.parse, urllib.request
@@ -67,6 +68,85 @@ def bundle(ident, name, caps):
     return team
 
 
+def signing_key():
+    # The certificate's private key is worked out from APPLE_KEY, the same every time, so there is no second secret to keep and no new
+    # certificate at every run (Apple allows only a few). Whoever holds APPLE_KEY could make a certificate anyway.
+    import hashlib, math
+    from cryptography.hazmat.primitives.asymmetric import rsa
+    seed = hashlib.sha256(b'point poacher distribution key 1|' + ''.join(parts(os.environ.get('APPLE_KEY'))[2].split('\n')[1:-2]).encode()).digest()
+    n = [0]
+
+    def stream(size):
+        n[0] += 1
+        return int.from_bytes(hashlib.shake_256(seed + n[0].to_bytes(8, 'big')).digest(size), 'big')
+    small = [x for x in range(3, 2000, 2) if all(x % y for y in range(3, int(x ** 0.5) + 1, 2))]
+
+    def prime():
+        while True:
+            c = stream(128) | (3 << 1022) | 1
+            if any(c % x == 0 for x in small) or math.gcd(c - 1, 65537) != 1:
+                continue
+            d, k = c - 1, 0
+            while d % 2 == 0:
+                d, k = d // 2, k + 1
+            for _ in range(40):
+                x = pow(2 + stream(128) % (c - 3), d, c)
+                if x in (1, c - 1):
+                    continue
+                for _ in range(k - 1):
+                    x = x * x % c
+                    if x == c - 1:
+                        break
+                else:
+                    break
+            else:
+                return c
+    a, b = prime(), prime()
+    a, b = max(a, b), min(a, b)
+    d = pow(65537, -1, (a - 1) * (b - 1) // math.gcd(a - 1, b - 1))
+    return rsa.RSAPrivateNumbers(a, b, d, d % (a - 1), d % (b - 1), pow(b, -1, a), rsa.RSAPublicNumbers(65537, a * b)).private_key()
+
+
+def cert(folder):
+    import datetime, secrets
+    from cryptography import x509
+    from cryptography.hazmat.primitives import hashes, serialization as ser
+    from cryptography.hazmat.primitives.serialization import pkcs12
+    key = signing_key()
+    pub = lambda k: k.public_bytes(ser.Encoding.DER, ser.PublicFormat.SubjectPublicKeyInfo)
+    mine, now = pub(key.public_key()), datetime.datetime.now(datetime.timezone.utc)
+    got = None
+    for c in ask('/v1/certificates?limit=200&filter[certificateType]=DISTRIBUTION')['data']:
+        x = x509.load_der_x509_certificate(base64.b64decode(c['attributes']['certificateContent']))
+        if pub(x.public_key()) == mine and x.not_valid_after_utc > now + datetime.timedelta(days=7):
+            got = (c['id'], x)
+    if got:
+        print('certificate is there, good until', got[1].not_valid_after_utc.date())
+    else:
+        csr = x509.CertificateSigningRequestBuilder().subject_name(x509.Name([x509.NameAttribute(x509.NameOID.COMMON_NAME, 'Point Poacher')])).sign(key, hashes.SHA256())
+        c = ask('/v1/certificates', {'data': {'type': 'certificates', 'attributes': {'certificateType': 'DISTRIBUTION', 'csrContent': csr.public_bytes(ser.Encoding.PEM).decode()}}})['data']
+        got = (c['id'], x509.load_der_x509_certificate(base64.b64decode(c['attributes']['certificateContent'])))
+        print('certificate made, good until', got[1].not_valid_after_utc.date())
+    word = secrets.token_hex(16)
+    print('::add-mask::' + word)
+    enc = ser.PrivateFormat.PKCS12.encryption_builder().kdf_rounds(2048).key_cert_algorithm(pkcs12.PBES.PBESv1SHA1And3KeyTripleDESCBC).hmac_hash(hashes.SHA1()).build(word.encode())   # the old kind: the Mac's own tool reads no newer one
+    os.makedirs(folder, exist_ok=True)
+    with open(os.open(os.path.join(folder, 'dist.p12'), os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), 'wb') as o:
+        o.write(pkcs12.serialize_key_and_certificates(b'Point Poacher', key, got[1], None, enc))
+    for ident, name, f in ((APP, 'Point Poacher store', 'app'), (EXT, 'Point Poacher alerts store', 'ext')):
+        for x in ask('/v1/profiles?limit=200')['data']:
+            if x['attributes']['name'] == name:
+                ask('/v1/profiles/' + x['id'], method='DELETE')
+        bid = next(x['id'] for x in ask('/v1/bundleIds?limit=200&filter[identifier]=' + ident)['data'] if x['attributes']['identifier'] == ident)
+        x = ask('/v1/profiles', {'data': {'type': 'profiles', 'attributes': {'name': name, 'profileType': 'IOS_APP_STORE'}, 'relationships': {
+            'bundleId': {'data': {'type': 'bundleIds', 'id': bid}}, 'certificates': {'data': [{'type': 'certificates', 'id': got[0]}]}}}})['data']
+        with open(os.path.join(folder, f + '.mobileprovision'), 'wb') as o:
+            o.write(base64.b64decode(x['attributes']['profileContent']))
+        print('profile made:', name)
+    with open(os.environ['GITHUB_ENV'], 'a') as o:
+        o.write('P12_PASS=%s\n' % word)
+
+
 def app():
     d = [x for x in ask('/v1/apps?filter[bundleId]=' + APP)['data'] if x['attributes']['bundleId'] == APP]
     return d[0] if d else None
@@ -77,8 +157,8 @@ def builds(a):
 
 
 def check():
-    team = bundle(APP, 'Point Poacher', ['PUSH_NOTIFICATIONS', 'APP_GROUPS'])
-    bundle(EXT, 'Point Poacher alerts', ['APP_GROUPS'])
+    team = bundle(APP, 'Point Poacher', ['PUSH_NOTIFICATIONS'])
+    bundle(EXT, 'Point Poacher alerts', [])
     a = app()
     if not a:
         print('::notice::The key works. The app is not in App Store Connect yet.')
@@ -141,6 +221,8 @@ if __name__ == '__main__':
         print('::add-mask::' + team)
         with open(os.environ['GITHUB_ENV'], 'a') as o:
             o.write('TEAM=%s\n' % team)
+    elif what == 'cert':
+        cert(sys.argv[2])
     elif what == 'wait':
         wait(sys.argv[2])
     else:

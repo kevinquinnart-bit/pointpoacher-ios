@@ -1,0 +1,40 @@
+    t =  1020.41s Find the "ppSendTest" StaticText
+    t =  1022.99s Tap Target Application 'com.pointpoacher.app'[0.00, 0.00] -> (201.0, 571.0)
+    t =  1022.99s     Wait for com.pointpoacher.app to idle
+    t =  1023.01s     Find the Target Application 'com.pointpoacher.app'
+    t =  1036.96s     Check for interrupting elements affecting "Point Poacher" Application
+    t =  1050.67s     Synthesize event
+    t =  1051.81s         Find the Target Application 'com.pointpoacher.app'
+    t =  1061.48s         Find the Target Application 'com.pointpoacher.app'
+    t =  1074.58s         Find the Target Application 'com.pointpoacher.app'
+    t =  1083.88s     Wait for com.pointpoacher.app to idle
+    t =  1084.79s Checking existence of `"ppSendTest" StaticText`
+    t =  1092.33s Find the "ppSendTest" StaticText
+    t =  1115.16s Tap Target Application 'com.pointpoacher.app'[0.00, 0.00] -> (266.0, 494.0)
+    t =  1115.17s     Wait for com.pointpoacher.app to idle
+    t =  1115.19s     Find the Target Application 'com.pointpoacher.app'
+    t =  1131.86s     Check for interrupting elements affecting "Point Poacher" Application
+    t =  1151.77s     Synthesize event
+    t =  1153.63s         Find the Target Application 'com.pointpoacher.app'
+    t =  1179.22s         Find the Target Application 'com.pointpoacher.app'
+    t =  1224.33s         Find the Target Application 'com.pointpoacher.app'
+    t =  1267.18s     Wait for com.pointpoacher.app to idle
+    t =  1271.17s Checking existence of `"ppSendTest" StaticText`
+    t =  1302.49s Checking existence of `"ppSendTest" StaticText` (retry 1)
+    t =  1333.69s Checking existence of `"ppSendTest" StaticText` (retry 2)
+/Users/runner/work/pointpoacher-ios/pointpoacher-ios/AlertsUITests/SendUITests.swift:25: error: -[AlertsUITests.SendUITests testSends] : Failed to get matching snapshots: Timed out while evaluating UI query.
+    t =  2071.59s Tear Down
+Test Case '-[AlertsUITests.SendUITests testSends]' failed (2092.380 seconds).
+Test Suite 'SendUITests' failed at 2027-01-01 23:19:28.638.
+	 Executed 1 test, with 1 failure (0 unexpected) in 2092.380 (2092.432) seconds
+Test Suite 'AlertsUITests.xctest' failed at 2027-01-01 23:19:28.642.
+	 Executed 1 test, with 1 failure (0 unexpected) in 2092.380 (2092.437) seconds
+Test Suite 'Selected tests' failed at 2027-01-01 23:19:28.643.
+	 Executed 1 test, with 1 failure (0 unexpected) in 2092.380 (2092.440) seconds
+2027-01-01 23:20:24.765163+0000 AlertsUITests-Runner[16843:79690] [Default] Xcode took 54.80 seconds to acknowledge that testing finished.
+Test session results, code coverage, and logs:
+	/Users/runner/work/pointpoacher-ios/pointpoacher-ios/sends.xcresult
+Failing tests:
+	SendUITests.testSends()
+** TEST EXECUTE FAILED **
+Testing started

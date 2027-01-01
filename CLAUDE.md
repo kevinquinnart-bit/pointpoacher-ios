@@ -1,6 +1,6 @@
 # Point Poacher iPhone app - notes for any Claude chat
 
-CLAUDE.md v5, 1 Jan 2027. Owner: Kevin (not a software engineer: plain English, short replies, full tappable links,
+CLAUDE.md v6, 1 Jan 2027. Owner: Kevin (not a software engineer: plain English, short replies, full tappable links,
 never ask him to run commands or upload files). The main project is kevinquinnart-bit/fpl-advisor-android (private):
 the server and the app page live there, and its CLAUDE.md has the rest.
 
@@ -31,6 +31,7 @@ the server and the app page live there, and its CLAUDE.md has the rest.
   1 Jan: 14 of 14 on iOS 26 and on iOS 18.5, pwa-v5779. GitHub's Macs are sometimes so slow that the finger comes a minute late, or a press never
   reaches the phone; the log says "the phone felt it and the page did not" only when it is the page. Several at once: -f 'inputs[tag]=a'.
   The second step changes the page under the finger on purpose: Safari then drops the click. pwa-v5780: 5 of 11 presses lost, the same on two phones; with pwa-v5781's fix put in ahead of it (branch try-5781): none, 15 of 15 steps on both.
+  Live on pwa-v5781 (1 Jan, 09:55): no press lost on either phone; 15 of 15 on macos-15. The macos-26 run stopped at step 3 because the Mac's own test finger timed out ("Timed out while evaluating UI query", no press was made): the machine, not the app.
   It fails on any page older than pwa-v5781. The first few steps alone: -f 'inputs[only]=2'.
   Run it before any build goes to testers. The main project runs the same buttons in Safari's engine for nothing (tools/truth/play, ENGINE=webkit IPHONE=1).
 - Every release bumps MARKETING_VERSION / CURRENT_PROJECT_VERSION in project.yml and the header of each edited file.

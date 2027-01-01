@@ -1,4 +1,4 @@
-# project.yml - app 1.1.1 (25 Dec 2026): alerts, the phone's own copy of the page, the team picker.
+# project.yml - app 1.1.2 (1 Jan 2027): the send test (test builds only). 1.1.1: alerts, the phone's own copy of the page, the team picker.
 # Point Poacher iPhone app - project description for XcodeGen (the Mac build turns this into an Xcode project).
 name: PointPoacher
 options:
@@ -8,8 +8,8 @@ options:
 settings:
   base:
     SWIFT_VERSION: "5.0"
-    MARKETING_VERSION: "1.1.1"
-    CURRENT_PROJECT_VERSION: "11"
+    MARKETING_VERSION: "1.1.2"
+    CURRENT_PROJECT_VERSION: "12"
     TARGETED_DEVICE_FAMILY: "1"
     GENERATE_INFOPLIST_FILE: NO
     CODE_SIGN_STYLE: Automatic
@@ -74,6 +74,8 @@ targets:
     platform: iOS
     sources:
       - AlertsUITests
+      - path: SendTests
+        buildPhase: resources
     dependencies:
       - target: PointPoacher
     settings:

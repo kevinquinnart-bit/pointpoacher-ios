@@ -1,4 +1,4 @@
-// Point Poacher iPhone app v1.1.0 - AppViewController.swift
+// Point Poacher iPhone app v1.1.2 - AppViewController.swift
 // The app: one full-screen web view showing https://app.pointpoacher.com, plus the same "NativeApp" bridge the
 // Android app gives the page (MainActivity.kt addJavascriptInterface), so sign-in, account switching and renewal work
 // the same way. Every screen, wording and fix lives on the server, so changes there show here with no new build.
@@ -103,6 +103,9 @@ final class AppViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
         al.begin()
         if selfTest { SelfTest.begin(self) }
         if ProcessInfo.processInfo.arguments.contains("-ppAlertsDemo") { SelfTest.demo() }
+        #if DEBUG
+        if SendTest.on { SendTest.begin(self) }
+        #endif
         openApp(bearer: Store.shared.str("bearer_token"))
     }
 
@@ -218,6 +221,9 @@ final class AppViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
         if selfTest {
             ucc.addUserScript(WKUserScript(source: SelfTest.errorCatcher, injectionTime: .atDocumentStart, forMainFrameOnly: true))
         }
+        #if DEBUG
+        if SendTest.on { ucc.addUserScript(WKUserScript(source: SendTest.pageScript, injectionTime: .atDocumentStart, forMainFrameOnly: true)) }
+        #endif
     }
 
     func eval(_ js: String) { webView.evaluateJavaScript(js, completionHandler: nil) }
@@ -279,6 +285,9 @@ final class AppViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
         case "openSettings":
             if let u = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(u) }
         case "selfTest": SelfTest.received(self, body)
+        #if DEBUG
+        case "sendTest": if SendTest.on { SendTest.say(arg(0), self) }
+        #endif
         default: break
         }
     }

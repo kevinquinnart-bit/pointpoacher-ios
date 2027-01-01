@@ -1,6 +1,6 @@
 # Point Poacher iPhone app - notes for any Claude chat
 
-CLAUDE.md v2, 25 Dec 2026. Owner: Kevin (not a software engineer: plain English, short replies, full tappable links,
+CLAUDE.md v3, 1 Jan 2027. Owner: Kevin (not a software engineer: plain English, short replies, full tappable links,
 never ask him to run commands or upload files). The main project is kevinquinnart-bit/fpl-advisor-android (private):
 the server and the app page live there, and its CLAUDE.md has the rest.
 
@@ -22,6 +22,13 @@ the server and the app page live there, and its CLAUDE.md has the rest.
   (.github/check_selftest.py). The report, with every picture:
   https://github.com/kevinquinnart-bit/pointpoacher-ios/blob/report/README.md
 - Last run: 25 Dec 2026, 14 of 14 passed, page pwa-v5740.
+- Send test (1 Jan 2027, .github/workflows/sends.yml, by hand: gh api -X POST repos/kevinquinnart-bit/pointpoacher-ios/actions/workflows/
+  sends.yml/dispatches -f ref=main): a finger presses every button that sends something (captain, substitution, transfer, chip on and off,
+  Approve the plan), with the app put away in the middle, a save refused, an answer lost, and the app closed and opened. SendTests/
+  pretend-fpl.js is a pretend FPL inside the page (made-up team 99000001, made-up sign-in) and steps.js says what to press; the app side is
+  SendTest.swift, in test builds only. Nobody's team is touched and nothing is kept on the server. The result:
+  https://github.com/kevinquinnart-bit/pointpoacher-ios/blob/report-sends/README.md
+  Run it before any build goes to testers. The main project runs the same buttons in Safari's engine for nothing (tools/truth/play, ENGINE=webkit IPHONE=1).
 - Every release bumps MARKETING_VERSION / CURRENT_PROJECT_VERSION in project.yml and the header of each edited file.
 
 ## When the 99 USD Apple Developer membership is paid (Kevin pays it at the last minute)

@@ -1,4 +1,4 @@
-# Point Poacher iPhone app - every kind of send, pressed by a finger on a simulated iPhone (workflow v1, 1 Jan 2027).
+# Point Poacher iPhone app - every kind of send, pressed by a finger on a simulated iPhone (workflow v2, 1 Jan 2027).
 # The live app page, the app's own frame, and a pretend FPL inside the page (SendTests/): nobody signs in, nothing reaches FPL
 # and nothing is kept on Point Poacher's server. By hand only. Free: this project is public.
 # The result, with pictures: https://github.com/kevinquinnart-bit/pointpoacher-ios/blob/report-sends/README.md
@@ -17,7 +17,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: send-test
+  group: send-test-${{ inputs.mac || 'macos-26-intel' }}
   cancel-in-progress: true
 
 jobs:

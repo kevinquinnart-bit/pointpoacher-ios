@@ -45,7 +45,10 @@ enum SendTest {
     }
 
     /// Put in the page ahead of its own code.
-    static var pageScript: String { "window.__ppLaunch=\(launch);\n" + js }
+    /// A mistake in the test itself is said out loud, or it would only look like a page that never asks for anything.
+    static var pageScript: String {
+        "window.__ppLaunch=\(launch);\ntry {\n" + js + "\n} catch (e) { window.webkit.messageHandlers.pp.postMessage({ m: 'sendTest', a: ['1|stuck|the test itself: ' + e] }); }"
+    }
 
     static func say(_ text: String, _ vc: AppViewController) {
         let p = text.components(separatedBy: "|")

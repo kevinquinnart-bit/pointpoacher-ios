@@ -39,7 +39,7 @@
   async function saved() { await until(function () { return box(/Lineup Saved!/); }, 45000, 'never said Lineup Saved'); await tap('#lineupSavedBtn', 'View Updated Squad'); await home(); }
   function over() { M.part = S[M.at][2]; save(); }   /* this step is done; what comes next starts the page afresh */
   /* the short messages over the pitch, as they are shown */
-  var toasts = []; new MutationObserver(function () { var t = document.getElementById('pitchToast'); if (t && t.innerText.trim() && toasts[toasts.length - 1] !== t.innerText.trim()) toasts.push(t.innerText.trim()); }).observe(document.documentElement, { childList: true, subtree: true, characterData: true });
+  var toasts = []; new MutationObserver(function () { var t = document.getElementById('pitchToast'); if (t && t.innerText.trim() && toasts[toasts.length - 1] !== t.innerText.trim()) toasts.push(t.innerText.trim()); }).observe(document, { childList: true, subtree: true, characterData: true });
   function spare(t, no) { return F.st.picks.filter(function (p) { return p.position < 12 && p.element_type === t && !p.is_captain && !p.is_vice_captain && (no || []).indexOf(p.element) < 0; })[0].element; }
 
   var S = [

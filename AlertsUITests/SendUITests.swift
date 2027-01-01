@@ -18,12 +18,13 @@ final class SendUITests: XCTestCase {
         app.launch()
         let says = app.staticTexts["ppSendTest"]
         XCTAssertTrue(says.waitForExistence(timeout: 90), "the app never started the test")
-        var last = 0
-        let end = Date().addingTimeInterval(40 * 60)
+        var last = 0, heard = Date()
+        let end = Date().addingTimeInterval(45 * 60)
         while Date() < end {
+            if Date().timeIntervalSince(heard) > 300 { XCTFail("nothing asked for in five minutes, after step \(last)"); return }
             let p = (says.exists ? says.label : "").components(separatedBy: "|")
             guard p.count > 1, let n = Int(p[0]), n > last else { usleep(150_000); continue }
-            last = n
+            last = n; heard = Date()
             switch p[1] {
             case "tap":
                 guard p.count > 3, let x = Double(p[2]), let y = Double(p[3]) else { continue }
@@ -32,6 +33,9 @@ final class SendUITests: XCTestCase {
                 XCUIDevice.shared.press(.home)
                 sleep(UInt32(p.count > 2 ? p[2] : "30") ?? 30)
                 app.activate()
+                heard = Date()
+            case "stuck":
+                XCTFail(p.dropFirst(2).joined(separator: " ")); return
             case "kill":
                 app.terminate()
                 sleep(3)

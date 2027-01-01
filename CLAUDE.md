@@ -1,6 +1,6 @@
 # Point Poacher iPhone app - notes for any Claude chat
 
-CLAUDE.md v7, 1 Jan 2027. Owner: Kevin (not a software engineer: plain English, short replies, full tappable links,
+CLAUDE.md v8, 1 Jan 2027. Owner: Kevin (not a software engineer: plain English, short replies, full tappable links,
 never ask him to run commands or upload files). The main project is kevinquinnart-bit/fpl-advisor-android (private):
 the server and the app page live there, and its CLAUDE.md has the rest.
 
@@ -40,9 +40,13 @@ the server and the app page live there, and its CLAUDE.md has the rest.
 - One secret in this project, APPLE_KEY: an App Store Connect team key with the Admin role, as one line. Kevin made the line on his phone with his key page
   (https://claude.ai/artifact/FePZnvaKskHHahs7FrYdo5, private to him) and pasted it into GitHub himself. Never ask for it in a chat. Its parts and every question to Apple are in .github/asc.py. Chats cannot read or set secrets.
 - .github/workflows/testflight.yml, by hand: gh api -X POST repos/kevinquinnart-bit/pointpoacher-ios/actions/workflows/testflight.yml/dispatches -f ref=main -f 'inputs[what]=check' (is the key good; makes the two
-  bundle IDs), what=try (the real-iPhone build, no key, sends nothing), what=send (signs, sends, waits for Apple, gives it to Kevin). The build number is the workflow's own run number.
-- The build is unsigned and is signed as it is sent: a team with no iPhone registered cannot have the development profile that signing while building asks for.
-- Apple has no way for a key to make the app itself: that is a form in App Store Connect (New App, bundle ID com.pointpoacher.app), once.
+  bundle IDs), what=try (the real-iPhone build, no key, sends nothing), what=sign (the same, signed), what=send (signs, sends, waits for Apple, gives it to Kevin). The build number is the workflow's own run number.
+- FIRST BUILD IN TESTFLIGHT: app 1.1.3, build 8, 1 Jan 2027 18:44, ready for the internal group "Kevin" with him in it. Not yet installed on a real iPhone; no real save made from it yet.
+- The build is unsigned and signed afterwards: a team with no iPhone registered cannot have the development profile that signing while building asks for. Xcode's own sign-in to Apple refuses a good team key ("Authentication failed";
+  other developers report it too), so asc.py asks Apple for the certificate (good to 1 Jan 2028, its private key worked out from APPLE_KEY) and the two profiles, and altool sends the app. what=sign tries all of it and sends nothing.
+- The folder shared by the app and its alerts part (app group) is left out: it needs forms at Apple, and the alerts fetch their own badges and shirts without it.
+- Kevin made the app in App Store Connect on 1 Jan (Point Poacher, com.pointpoacher.app).
+- Before friends can have it: an external group, a description, a contact and a sign-in for Apple's reviewer. Kevin types any password into Apple's page himself.
 - Order agreed with Kevin: he tries it first, one real captain save on a real iPhone, then his friends. He can test at once as an internal tester; friends are external testers, and Apple looks at the first build they get.
 - Still to do: match alerts through Apple need a second key (APNs, .p8), set on the server as APNS_KEY, a line of JSON: { "key": the .p8 text, "kid": its key ID, "team": the Team ID }. /alerts/register then takes
   iPhone addresses. Not one alert has been sent through Apple yet.

@@ -1,4 +1,4 @@
-# Point Poacher iPhone app - signed and sent to TestFlight (workflow v5, 1 Jan 2027, app 1.1.3). By hand only, never on a push.
+# Point Poacher iPhone app - signed and sent to TestFlight (workflow v6, 1 Jan 2027, app 1.1.3). By hand only, never on a push.
 #   what=check  asks Apple whether the key works, makes the two bundle IDs if they are not there, lists the builds (a minute, no Mac)
 #   what=try    builds the app for a real iPhone as TestFlight would get it, without the key, and sends nothing
 #   what=sign   the same, and signs it with Apple's certificate, and sends nothing (works before the app is in App Store Connect)
@@ -94,7 +94,7 @@ jobs:
       - name: Look at what was built
         run: |
           APP="$RUNNER_TEMP/pp.xcarchive/Products/Applications/PointPoacher.app"; EXT="$APP/PlugIns/AlertService.appex"
-          for b in "$APP" "$EXT"; do echo "== $(basename "$b")"; for k in CFBundleIdentifier CFBundleShortVersionString CFBundleVersion MinimumOSVersion; do echo "$k $(/usr/libexec/PlistBuddy -c "Print $k" "$b/Info.plist")"; done; codesign -d --entitlements :- "$b" 2>/dev/null | plutil -p -; done
+          for b in "$APP" "$EXT"; do echo "== $(basename "$b")"; for k in CFBundleIdentifier CFBundleShortVersionString CFBundleVersion MinimumOSVersion; do echo "$k $(/usr/libexec/PlistBuddy -c "Print $k" "$b/Info.plist")"; done; codesign -d --entitlements :- "$b" 2>/dev/null | plutil -p - || echo 'asks for nothing special'; done
           [ "$(/usr/libexec/PlistBuddy -c 'Print PPPush' "$APP/Info.plist")" = YES ]
           [ "$(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "$APP/Info.plist")" = "$(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "$EXT/Info.plist")" ]
           ls "$APP"; lipo -archs "$APP/PointPoacher"; du -sh "$APP"
@@ -137,7 +137,7 @@ jobs:
             cat "$D"/*.log | grep -iE "error|profile|identity" | cut -c1-500 | sort -u | tail -40
             exit 1; }
           unzip -q out/*.ipa -d signed; APP=signed/Payload/PointPoacher.app
-          for b in "$APP" "$APP/PlugIns/AlertService.appex"; do echo "== $(basename "$b")"; codesign -dvv "$b" 2>&1 | grep "^Authority" | sed 's/: .*/: (name left out)/'; codesign -d --entitlements :- "$b" 2>/dev/null | plutil -p - | grep -v "team-identifier\|application-identifier\|\*\*\*"; done
+          for b in "$APP" "$APP/PlugIns/AlertService.appex"; do echo "== $(basename "$b")"; codesign -dvv "$b" 2>&1 | grep "^Authority" | sed 's/: .*/: (name left out)/'; codesign -d --entitlements :- "$b" 2>/dev/null | plutil -p - | grep -v "team-identifier\|application-identifier\|\*\*\*" || true; done
           codesign -v --deep --strict "$APP" && echo "::notice::Signed with Apple's certificate"
 
       - name: Send it to TestFlight

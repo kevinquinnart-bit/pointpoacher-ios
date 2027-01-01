@@ -1,3 +1,41 @@
+/* THIS BRANCH ONLY: the page's own fix (pwa-v5781), put in ahead of the live version to try it on a simulated iPhone */
+if (!window.__ppNetTry) { window.__ppNetTry = 1;
+(function () {
+  var T = null, gave = null, rolled = 0;
+  function near(a, b) { return Math.abs(a.x - b.x) < 24 && Math.abs(a.y - b.y) < 24; }
+  window.addEventListener('touchstart', function (e) {
+    gave = null; T = null;
+    if (!e.touches || e.touches.length !== 1 || Date.now() - rolled < 200) return;   /* a touch that only stops a moving list is not a press */
+    var t = e.touches[0], b = e.target && e.target.closest ? e.target.closest('button,a,[onclick],[role="button"],input,select,textarea,label') : null;
+    if (!b || /^(INPUT|SELECT|TEXTAREA|LABEL)$/.test(b.tagName)) return;
+    T = { b: b, el: e.target, x: t.clientX, y: t.clientY, at: Date.now() };
+  }, { capture: true, passive: true });
+  window.addEventListener('touchmove', function (e) {
+    var t = e.touches && e.touches[0];
+    if (T && t && (Math.abs(t.clientX - T.x) > 10 || Math.abs(t.clientY - T.y) > 10)) T = null;
+  }, { capture: true, passive: true });
+  window.addEventListener('touchcancel', function () { T = null; }, { capture: true, passive: true });
+  window.addEventListener('scroll', function () { rolled = Date.now(); T = null; }, { capture: true, passive: true });
+  window.addEventListener('click', function (e) {
+    if (!e.isTrusted) return;
+    if (gave && Date.now() - gave.at < 1500 && near(gave, { x: e.clientX, y: e.clientY })) { gave = null; e.stopImmediatePropagation(); e.preventDefault(); return; }
+    T = null;
+  }, true);
+  window.addEventListener('touchend', function (e) {
+    var p = T;
+    if (!p || Date.now() - p.at > 700) { T = null; return; }
+    setTimeout(function () {
+      if (T !== p) return;               /* its click came, or another touch has begun */
+      T = null;
+      if (e.defaultPrevented || p.b.disabled || !document.contains(p.b)) return;   /* the page dealt with the touch itself, or the button has gone */
+      var o = document.elementFromPoint(p.x, p.y);
+      if (!o || (o !== p.b && !p.b.contains(o))) return;                           /* something else is there now */
+      gave = { x: p.x, y: p.y, at: Date.now() };
+      (p.b.contains(p.el) && document.contains(p.el) ? p.el : p.b).dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, view: window, clientX: p.x, clientY: p.y }));
+    }, 450);
+  }, { capture: true, passive: true });
+})();
+}
 /* Point Poacher iPhone app - steps.js v2, 1 Jan 2027. TEST ONLY, never in the app people get.
    What a person does to send each thing to FPL, one step after another, on the pretend FPL in pretend-fpl.js. The page says where the next button is; a finger (AlertsUITests/SendUITests.swift) presses there, and a button that is
    covered, off the screen or dead fails the step. Every step is then checked against what the pretend FPL was sent and holds. It carries on where it was if the page is loaded again or the app is closed and opened. */

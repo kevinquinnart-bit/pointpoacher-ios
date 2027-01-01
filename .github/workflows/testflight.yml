@@ -1,4 +1,4 @@
-# Point Poacher iPhone app - signed and sent to TestFlight (workflow v3, 1 Jan 2027, app 1.1.3). By hand only, never on a push.
+# Point Poacher iPhone app - signed and sent to TestFlight (workflow v4, 1 Jan 2027, app 1.1.3). By hand only, never on a push.
 #   what=check  asks Apple whether the key works, makes the two bundle IDs if they are not there, lists the builds (a minute, no Mac)
 #   what=try    builds the app for a real iPhone as TestFlight would get it, without the key, and sends nothing
 #   what=sign   the same, and signs it with Apple's certificate, and sends nothing (works before the app is in App Store Connect)
@@ -121,7 +121,8 @@ jobs:
             -exportPath out -allowProvisioningUpdates -authenticationKeyPath "$KEY_FILE" \
             -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER" > export.log 2>&1 || {
               grep -E "error:|Error|reason" export.log | sort -u | head -30
-              find /var/folders "$TMPDIR" -name "IDEDistribution.standard.log" 2>/dev/null | head -1 | xargs -I{} sh -c 'grep -iE "error|denied|profile" "{}" | sort -u | tail -30'
+              D=$(find /var/folders "$TMPDIR" -type d -name "*.xcdistributionlogs" 2>/dev/null | head -1); ls "$D"
+              cat "$D"/*.log | grep -iE "authenticat|unauthor|forbidden|denied|40[0-9]|NOT_|resultString|userString|cloud signing|http.*status|agreement|PLA" | grep -v "embedded.mobileprovision" | cut -c1-700 | sort -u | head -40
               exit 1; }
           tail -5 export.log
           if [ "$WHERE" = export ]; then

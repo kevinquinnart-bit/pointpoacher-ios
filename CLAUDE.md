@@ -1,6 +1,6 @@
 # Point Poacher iPhone app - notes for any Claude chat
 
-CLAUDE.md v10, 1 Jan 2027. Owner: Kevin (not a software engineer: plain English, short replies, full tappable links,
+CLAUDE.md v11, 1 Jan 2027. Owner: Kevin (not a software engineer: plain English, short replies, full tappable links,
 never ask him to run commands or upload files). The main project is kevinquinnart-bit/fpl-advisor-android (private):
 the server and the app page live there, and its CLAUDE.md has the rest.
 
@@ -35,6 +35,8 @@ the server and the app page live there, and its CLAUDE.md has the rest.
   It fails on any page older than pwa-v5781. The first few steps alone: -f 'inputs[only]=2'.
   While a gameweek is being played the app opens on Review, so steps.js (v5) presses Plan first and waits for the shirts to finish sliding to their Plan places; when the page moved under a finger that came late it looks and presses again, and says so ("moved").
   1 Jan, pwa-v5784, GW19 live: 15 of 15 on macos-15. The macos-26-intel run stopped three times on the test or the Mac, never on the app: a slip in the test (a missing word), a shirt measured in the middle of that slide (the film shows it), the app brought back two minutes late.
+  The macos-26 run after it (pwa-v5785, 23:07): 12 of 15, every step that sends a transfer, a chip or the whole plan; the three misses were the finger, which came over three minutes late (once after the page had been loaded again, on the Review button).
+  Between the two, every step has passed on iOS 26 with GW19 live. "The finger never came" is always the Mac. Nothing to look for in the app there.
   The same steps run on any machine for nothing, in Safari's engine, in seven minutes: tools/truth/play/iphone_steps.mjs in the main project (1 Jan, pwa-v5784, GW19 live: 15 of 15). Do that one first.
   Run it before any build goes to testers. The main project runs the same buttons in Safari's engine for nothing (tools/truth/play, ENGINE=webkit IPHONE=1).
 - Every release bumps MARKETING_VERSION / CURRENT_PROJECT_VERSION in project.yml and the header of each edited file.

@@ -1,35 +1,48 @@
-# Point Poacher iPhone app - signed and sent to TestFlight (workflow v1, app 1.1.1). NOT RUN YET: it needs the paid Apple
-# Developer membership. By hand only, never on a push.
+# Point Poacher iPhone app - signed and sent to TestFlight (workflow v2, 1 Jan 2027, app 1.1.3). By hand only, never on a push.
+#   what=check  asks Apple whether the key works, makes the two bundle IDs if they are not there, lists the builds (a minute, no Mac)
+#   what=try    builds the app for a real iPhone as TestFlight would get it, without the key, and sends nothing
+#   what=send   builds, signs, sends it to TestFlight, waits for Apple and gives it to Kevin
 #
-# What it needs, once the membership is paid (Settings > Secrets and variables > Actions of this project):
-#   APPLE_TEAM_ID   the ten letters and numbers Apple calls the Team ID
-#   ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8   an App Store Connect key with the Admin role, and the text of its .p8 file
-# and the app made once in App Store Connect with the bundle ID com.pointpoacher.app.
-# Apple's own tool makes the certificate, registers the two bundle IDs, the app group and the alerts by itself.
+# What it needs: one secret, APPLE_KEY, made by Kevin's key page (an App Store Connect team key with the Admin role; .github/asc.py says
+# what is in it), and the app made once in App Store Connect with the bundle ID com.pointpoacher.app.
+# The app is built unsigned and signed as it is sent: signing while building asks Apple for a development profile, which a team with no
+# iPhone registered cannot have ("Your team has no devices"). What the app may do (alerts, the folder it shares with the part that draws the
+# cards) is put on it first with a plain local signature, because Apple's tool reads it from there.
 name: TestFlight
 
 on:
   workflow_dispatch:
+    inputs:
+      what:
+        description: check the key, try the build, or send it
+        default: check
+        type: choice
+        options: [check, try, send]
 
 permissions:
   contents: read
 
-jobs:
-  send:
-    runs-on: macos-26
-    timeout-minutes: 60
-    env:
-      TEAM: ${{ secrets.APPLE_TEAM_ID }}
-      KEY_ID: ${{ secrets.ASC_KEY_ID }}
-      ISSUER: ${{ secrets.ASC_ISSUER_ID }}
-    steps:
-      - name: Is everything here
-        env:
-          KEY: ${{ secrets.ASC_KEY_P8 }}
-        run: |
-          for n in TEAM KEY_ID ISSUER KEY; do [ -n "${!n}" ] || { echo "::error::$n is missing"; exit 1; }; done
-          mkdir -p "$RUNNER_TEMP/keys" && printf '%s' "$KEY" > "$RUNNER_TEMP/keys/AuthKey_$KEY_ID.p8"
+concurrency:
+  group: testflight-${{ inputs.what }}
 
+jobs:
+  check:
+    if: inputs.what == 'check'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -c 'import cryptography' 2>/dev/null || pip install --break-system-packages -q cryptography
+      - name: Ask Apple
+        env:
+          APPLE_KEY: ${{ secrets.APPLE_KEY }}
+        run: python3 .github/asc.py check
+
+  build:
+    if: inputs.what != 'check'
+    runs-on: macos-26
+    timeout-minutes: 90
+    steps:
       - uses: actions/checkout@v4
 
       - name: Tools
@@ -38,6 +51,16 @@ jobs:
         run: |
           gh release download -R yonaskolb/XcodeGen -p xcodegen.zip -D "$RUNNER_TEMP" && unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP" &&
             echo "$RUNNER_TEMP/xcodegen/bin" >> "$GITHUB_PATH" || brew install xcodegen
+          python3 -c 'import cryptography' 2>/dev/null || python3 -m pip install --break-system-packages -q cryptography
+          xcodebuild -version
+
+      - name: Is Apple ready for it
+        if: inputs.what == 'send'
+        env:
+          APPLE_KEY: ${{ secrets.APPLE_KEY }}
+        run: |
+          python3 .github/asc.py unpack "$RUNNER_TEMP/keys"
+          python3 .github/asc.py ready
 
       # Alerts from the server, and the folder the app shares with the part of it that draws the alert cards, are only
       # allowed in an app signed with the paid membership, so they are put in here and not in the free builds.
@@ -50,24 +73,35 @@ jobs:
           plistlib.dump(group, open('AlertService/Alerts.entitlements', 'wb'))
           t = open('project.yml', encoding='utf-8').read()
           t = t.replace('PP_PUSH: "NO"', 'PP_PUSH: "YES"', 1)
-          t = t.replace('        INFOPLIST_FILE: PointPoacher/Info.plist\n', '        INFOPLIST_FILE: PointPoacher/Info.plist\n        CODE_SIGN_ENTITLEMENTS: PointPoacher/App.entitlements\n', 1)
-          t = t.replace('        INFOPLIST_FILE: AlertService/Info.plist\n', '        INFOPLIST_FILE: AlertService/Info.plist\n        CODE_SIGN_ENTITLEMENTS: AlertService/Alerts.entitlements\n', 1)
-          assert t.count('CODE_SIGN_ENTITLEMENTS') == 2 and 'PP_PUSH: "YES"' in t
+          assert 'PP_PUSH: "YES"' in t
           open('project.yml', 'w', encoding='utf-8').write(t)
           P
           xcodegen generate
 
-      - name: Build and sign
+      - name: Build for a real iPhone
         run: |
           set -o pipefail
           xcodebuild -project PointPoacher.xcodeproj -scheme PointPoacher -configuration Release \
             -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/pp.xcarchive" \
-            -allowProvisioningUpdates -authenticationKeyPath "$RUNNER_TEMP/keys/AuthKey_$KEY_ID.p8" \
-            -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER" \
-            DEVELOPMENT_TEAM="$TEAM" CODE_SIGN_STYLE=Automatic CURRENT_PROJECT_VERSION="${{ github.run_number }}" \
-            archive > archive.log 2>&1 || { grep -E "error:" archive.log | sort -u | head -30; exit 1; }
+            CODE_SIGNING_ALLOWED=NO DEVELOPMENT_TEAM="$TEAM" CURRENT_PROJECT_VERSION="${{ github.run_number }}" \
+            archive > archive.log 2>&1 || { grep -E "error:" archive.log | sort -u | head -30; tail -5 archive.log; exit 1; }
+          APP="$RUNNER_TEMP/pp.xcarchive/Products/Applications/PointPoacher.app"
+          codesign -f -s - --entitlements AlertService/Alerts.entitlements "$APP/PlugIns/AlertService.appex"
+          codesign -f -s - --entitlements PointPoacher/App.entitlements "$APP"
+          codesign -v --deep --strict "$APP"
 
-      - name: Send it to TestFlight
+      - name: Look at what was built
+        run: |
+          APP="$RUNNER_TEMP/pp.xcarchive/Products/Applications/PointPoacher.app"; EXT="$APP/PlugIns/AlertService.appex"
+          for b in "$APP" "$EXT"; do echo "== $(basename "$b")"; for k in CFBundleIdentifier CFBundleShortVersionString CFBundleVersion MinimumOSVersion; do echo "$k $(/usr/libexec/PlistBuddy -c "Print $k" "$b/Info.plist")"; done; codesign -d --entitlements :- "$b" 2>/dev/null | plutil -p -; done
+          [ "$(/usr/libexec/PlistBuddy -c 'Print PPPush' "$APP/Info.plist")" = YES ]
+          [ "$(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "$APP/Info.plist")" = "$(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "$EXT/Info.plist")" ]
+          ls "$APP"; lipo -archs "$APP/PointPoacher"; du -sh "$APP"
+          ! strings "$APP/PointPoacher" | grep -i "99000001\|pretend-fpl" || { echo "::error::the pretend FPL is in the real app"; exit 1; }
+          test -f "$APP/PrivacyInfo.xcprivacy"
+
+      - name: Sign it and send it to TestFlight
+        if: inputs.what == 'send'
         run: |
           cat > export.plist <<P
           <?xml version="1.0" encoding="UTF-8"?>
@@ -77,12 +111,22 @@ jobs:
             <key>destination</key><string>upload</string>
             <key>teamID</key><string>$TEAM</string>
             <key>signingStyle</key><string>automatic</string>
+            <key>manageAppVersionAndBuildNumber</key><false/>
           </dict></plist>
           P
           xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/pp.xcarchive" -exportOptionsPlist export.plist \
-            -exportPath out -allowProvisioningUpdates \
-            -authenticationKeyPath "$RUNNER_TEMP/keys/AuthKey_$KEY_ID.p8" \
-            -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER" 2>&1 | tail -30
+            -exportPath out -allowProvisioningUpdates -authenticationKeyPath "$KEY_FILE" \
+            -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER" > export.log 2>&1 || {
+              grep -E "error:|Error|reason" export.log | sort -u | head -30
+              find /var/folders "$TMPDIR" -name "IDEDistribution.standard.log" 2>/dev/null | head -1 | xargs -I{} sh -c 'grep -iE "error|denied|profile" "{}" | sort -u | tail -30'
+              exit 1; }
+          tail -5 export.log
+
+      - name: Wait for Apple, then give it to Kevin
+        if: inputs.what == 'send'
+        env:
+          APPLE_KEY: ${{ secrets.APPLE_KEY }}
+        run: python3 .github/asc.py wait "${{ github.run_number }}"
 
       - name: Put the key away
         if: always()

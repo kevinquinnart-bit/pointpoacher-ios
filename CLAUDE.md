@@ -1,6 +1,6 @@
 # Point Poacher iPhone app - notes for any Claude chat
 
-CLAUDE.md v6, 1 Jan 2027. Owner: Kevin (not a software engineer: plain English, short replies, full tappable links,
+CLAUDE.md v7, 1 Jan 2027. Owner: Kevin (not a software engineer: plain English, short replies, full tappable links,
 never ask him to run commands or upload files). The main project is kevinquinnart-bit/fpl-advisor-android (private):
 the server and the app page live there, and its CLAUDE.md has the rest.
 
@@ -36,10 +36,13 @@ the server and the app page live there, and its CLAUDE.md has the rest.
   Run it before any build goes to testers. The main project runs the same buttons in Safari's engine for nothing (tools/truth/play, ENGINE=webkit IPHONE=1).
 - Every release bumps MARKETING_VERSION / CURRENT_PROJECT_VERSION in project.yml and the header of each edited file.
 
-## When the 99 USD Apple Developer membership is paid (Kevin pays it at the last minute)
-1. Make the app in App Store Connect: bundle ID com.pointpoacher.app.
-2. Put four secrets in this project: APPLE_TEAM_ID, ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8 (the list is at the top of
-   .github/workflows/testflight.yml), then run "TestFlight". It has never been run: expect to mend it once or twice.
-3. Alerts: make an APNs key (.p8) at Apple and set it on the server as APNS_KEY, a line of JSON:
-   { "key": the .p8 text, "kid": its key ID, "team": the Team ID }. /alerts/register then takes iPhone addresses.
-4. Try a real alert on a real iPhone. Not one has been sent through Apple yet.
+## TestFlight (Kevin paid Apple on 1 Jan 2027; individual membership, renews 1 Jan 2028)
+- One secret in this project, APPLE_KEY: an App Store Connect team key with the Admin role, as one line. Kevin made the line on his phone with his key page
+  (https://claude.ai/artifact/FePZnvaKskHHahs7FrYdo5, private to him) and pasted it into GitHub himself. Never ask for it in a chat. Its parts and every question to Apple are in .github/asc.py. Chats cannot read or set secrets.
+- .github/workflows/testflight.yml, by hand: gh api -X POST repos/kevinquinnart-bit/pointpoacher-ios/actions/workflows/testflight.yml/dispatches -f ref=main -f 'inputs[what]=check' (is the key good; makes the two
+  bundle IDs), what=try (the real-iPhone build, no key, sends nothing), what=send (signs, sends, waits for Apple, gives it to Kevin). The build number is the workflow's own run number.
+- The build is unsigned and is signed as it is sent: a team with no iPhone registered cannot have the development profile that signing while building asks for.
+- Apple has no way for a key to make the app itself: that is a form in App Store Connect (New App, bundle ID com.pointpoacher.app), once.
+- Order agreed with Kevin: he tries it first, one real captain save on a real iPhone, then his friends. He can test at once as an internal tester; friends are external testers, and Apple looks at the first build they get.
+- Still to do: match alerts through Apple need a second key (APNs, .p8), set on the server as APNS_KEY, a line of JSON: { "key": the .p8 text, "kid": its key ID, "team": the Team ID }. /alerts/register then takes
+  iPhone addresses. Not one alert has been sent through Apple yet.

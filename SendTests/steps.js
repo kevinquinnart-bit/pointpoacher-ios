@@ -1,4 +1,4 @@
-/* Point Poacher iPhone app - steps.js v1, 1 Jan 2027. TEST ONLY, never in the app people get.
+/* Point Poacher iPhone app - steps.js v2, 1 Jan 2027. TEST ONLY, never in the app people get.
    What a person does to send each thing to FPL, one step after another, on the pretend FPL in pretend-fpl.js. The page says where the next button is; a finger (AlertsUITests/SendUITests.swift) presses there, and a button that is
    covered, off the screen or dead fails the step. Every step is then checked against what the pretend FPL was sent and holds. It carries on where it was if the page is loaded again or the app is closed and opened. */
 (function () {
@@ -49,11 +49,22 @@
   var toasts = []; new MutationObserver(function () { var t = document.getElementById('pitchToast'); if (t && t.innerText.trim() && toasts[toasts.length - 1] !== t.innerText.trim()) toasts.push(t.innerText.trim()); }).observe(document, { childList: true, subtree: true, characterData: true });
   function spare(t, no) { return F.st.picks.filter(function (p) { return p.position < 12 && p.element_type === t && !p.is_captain && !p.is_vice_captain && (no || []).indexOf(p.element) < 0; })[0].element; }
 
+  var ONLY = 0;   /* the workflow puts a number here to run the first so many steps alone */
+  /* An iPhone throws a press away when something that can be pressed appears on the page just as the finger is down or has just lifted (found 1 Jan: the player card's band was drawn again, with the flag, as Set Captain was pressed). Here it is
+     made to happen: the card's band is drawn again at chosen moments round a press on Actions, and every press must still open or shut it. */
+  async function busyPress(id, how, act) { var b = document.getElementById('ppActsTab_' + id), was = b.getAttribute('aria-expanded'), n0 = clicks.length, go = function () { try { act(); } catch (e) {} };
+    var on = how[0] === 's' ? 'touchstart' : 'touchend', late = +how.slice(1) || 0; window.addEventListener(on, function f() { window.removeEventListener(on, f, true); if (late) setTimeout(go, late); else go(); }, true);
+    await tap('#ppActsTab_' + id, 'Actions, page changing (' + how + ')'); await wait(2200); var c = clicks.slice(n0).filter(function (z) { return z.k === 'click'; }); return { how: how, ok: b.getAttribute('aria-expanded') !== was, own: c.filter(function (z) { return z.real; }).length, all: c.length }; }
   var S = [
     ['Opens signed in, with his fifteen', async function () {
       await until(function () { return F.st && sq().length === 15; }, 90000, 'the team never loaded'); must(/^Bearer /.test(localStorage.getItem('fpl_session') || ''), 'not signed in'); must(sq().every(function (p) { return P(p.element); }), 'not his fifteen');
       for (var i = 0; i < 60 && !find(/^Skip$/).filter(top).length; i++) await wait(500); if (find(/^Skip$/).filter(top).length) { await tap(/^Skip$/, 'Skip the tour'); await wait(1500); var again = 0; while (document.getElementById('onboardOverlay') && again < 4) { again++; say('note|Skip did nothing: ' + JSON.stringify({ seen: localStorage.getItem('fpl_onboarded'), opacity: document.getElementById('onboardOverlay').style.opacity })); await shot('skip-' + again); await wait(2500); await tap(/^Skip$/, 'Skip again'); await wait(1500); } M.mem.skips = 1 + again; }
       M.mem.room = room(); say('note|storage ' + JSON.stringify(M.mem.room)); await wait(300); await home(); await shot('1-open'); must(!document.getElementById('onboardOverlay'), 'Skip never closed the tour'); must(M.mem.skips === 1 || !M.mem.skips, 'Skip had to be pressed ' + M.mem.skips + ' times'); }],
+    ['A press still counts when the page changes under the finger', async function () { var id = spare(3), out = []; await tap('[onclick="pitchTap(' + id + ')"]', nm(id) + '\u2019s shirt'); await until(function () { return document.getElementById('ppActsTab_' + id) && document.getElementById('ppRoll_' + id); }, 15000, 'the card never opened'); await wait(5000);
+      var band = function () { var o = document.getElementById('ppRoll_' + id); o.innerHTML = o.innerHTML; }, flag = function () { var f = document.getElementById('ppFlag_' + id), h = f.innerHTML; f.innerHTML = ''; f.innerHTML = h || '<span>Flag</span>'; };
+      var plan = [['none', function () {}], ['s0', band], ['s30', band], ['e0', band], ['e15', band], ['s0', flag], ['s0', band], ['e0', band], ['e15', band], ['s0', flag], ['none', function () {}]];
+      for (var i = 0; i < plan.length; i++) out.push(await busyPress(id, plan[i][0], plan[i][1])); M.mem.busy = out; say('note|presses ' + out.map(function (o) { return o.how + ':' + (o.ok ? 'ok' : 'LOST') + '(' + o.own + '/' + o.all + ')'; }).join(' ')); await wait(300); await shot('1b-busy');
+      var lost = out.filter(function (o) { return !o.ok; }); must(!lost.length, lost.length + ' of ' + out.length + ' presses did nothing: ' + lost.map(function (o) { return o.how; }).join(', ')); must(out.every(function (o) { return o.all === 1; }), 'a press counted twice'); over(); location.reload(); await wait(60000); }, 'reload'],
     ['A new captain is saved', async function () { var c = spare(3); await act(c, /^C Set Captain$/, 'Set Captain'); await shot('2-captain'); await yes(); await until(function () { return P(c).is_captain; }, 40000, 'FPL never got ' + nm(c) + ' as captain'); await saved(); must(F.st.picks.filter(function (p) { return p.is_captain; }).length === 1, 'two captains'); M.mem.cap = c; }],
     ['A substitution is saved', async function () { var o = spare(3), i; await act(o, /^Bench$/, 'Bench'); await until(function () { return window._ppPickSwap || (typeof _ppPickSwap !== 'undefined' && _ppPickSwap); }, 10000, 'it never asked who comes on'); var st = typeof _ppPickSwap !== 'undefined' ? _ppPickSwap : window._ppPickSwap;
       i = F.st.picks.filter(function (p) { return p.position > 12 && st.ok[p.element]; })[0].element; await tap('[onclick="pitchTap(' + i + ')"]', nm(i) + '\u2019s shirt'); await yes(); await until(function () { return P(i).position < 12 && P(o).position > 11; }, 40000, 'FPL never got ' + nm(i) + ' for ' + nm(o)); await saved(); }],
@@ -81,6 +92,7 @@
     ['Nothing left the phone that should not have', async function () { var odd = F.blocked.filter(function (b) { return !/^POST \/(seal-fx|seal-snap|hanglog|alerts\/|pred\/)|^beacon/.test(b); }); M.mem.blocked = F.blocked; must(!odd.length, 'also tried: ' + odd.join(', ')); }],
     ['No errors on the page', async function () { must(!M.errs || !M.errs.length, (M.errs || []).join(' | ')); }]
   ];
+  if (ONLY) S.length = Math.min(S.length, ONLY);
   async function go() {
     await until(function () { return document.readyState === 'complete'; }, 60000, ''); 
     while (M.at < S.length) {

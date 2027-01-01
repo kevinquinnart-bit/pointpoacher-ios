@@ -1,4 +1,4 @@
-# Point Poacher iPhone app - every kind of send, pressed by a finger on a simulated iPhone (workflow v4, 1 Jan 2027).
+# Point Poacher iPhone app - every kind of send, pressed by a finger on a simulated iPhone (workflow v5, 1 Jan 2027).
 # The live app page, the app's own frame, and a pretend FPL inside the page (SendTests/): nobody signs in, nothing reaches FPL
 # and nothing is kept on Point Poacher's server. By hand only. Free: this project is public.
 # The result, with pictures: https://github.com/kevinquinnart-bit/pointpoacher-ios/blob/report-sends/README.md
@@ -14,6 +14,9 @@ on:
         options: [macos-26-intel, macos-26, macos-15, macos-15-intel]
       tag:
         description: A word to tell runs started together apart (the page of each is the branch report-sends-WORD)
+        default: ''
+      only:
+        description: Run only the first so many steps (empty = all of them)
         default: ''
 
 permissions:
@@ -39,7 +42,10 @@ jobs:
           xcodebuild -version
 
       - name: Build
+        env:
+          ONLY: ${{ inputs.only }}
         run: |
+          if [[ "$ONLY" =~ ^[0-9]+$ ]]; then sed -i '' "s/var ONLY = 0;/var ONLY = $ONLY;/" SendTests/steps.js; fi
           xcodegen generate
           xcodebuild -project PointPoacher.xcodeproj -scheme PointPoacher -configuration Debug \
             -destination 'generic/platform=iOS Simulator' ONLY_ACTIVE_ARCH=NO ARCHS="$(uname -m)" \

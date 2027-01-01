@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
-"""asc.py v1 (1 Jan 2027) - what the TestFlight workflow asks Apple, with the App Store Connect key in the secret APPLE_KEY.
+"""asc.py v2 (1 Jan 2027) - what the TestFlight workflow asks Apple, with the App Store Connect key in the secret APPLE_KEY.
 
 APPLE_KEY is one line, made by Kevin's key page: PP1.<key id>.<issuer id>.<the .p8 text without its first and last line>
   asc.py unpack FOLDER   write FOLDER/AuthKey_<id>.p8 and put KEY_ID, ISSUER and KEY_FILE in $GITHUB_ENV
   asc.py check           is the key good, are the two bundle IDs there (made if not), is the app there, which builds has it
+  asc.py team            the same, and puts TEAM in $GITHUB_ENV, whether the app is there or not
   asc.py ready           the same, but stops if the app is not there, and puts TEAM (Apple's Team ID) in $GITHUB_ENV
   asc.py wait NUMBER     wait for Apple to finish with that build, then put it in front of the testers
 Nothing of the key is ever printed."""
-import base64, json, os, re, sys, time, urllib.error, urllib.request
+import base64, json, os, re, sys, time, urllib.error, urllib.parse, urllib.request
 
 APP, EXT, API = 'com.pointpoacher.app', 'com.pointpoacher.app.alerts', os.environ.get('ASC_API', 'https://api.appstoreconnect.apple.com')
 
@@ -106,6 +107,14 @@ def wait(number):
     if not g:
         g = ask('/v1/betaGroups', {'data': {'type': 'betaGroups', 'attributes': {'name': 'Kevin', 'isInternalGroup': True, 'hasAccessToAllBuilds': True}, 'relationships': {'app': {'data': {'type': 'apps', 'id': a['id']}}}}})['data']
         print('group for Kevin made')
+    me = ask('/v1/users?limit=10&filter[roles]=ACCOUNT_HOLDER')['data'][0]['attributes']   # his address is never written down here or printed
+    print('::add-mask::' + me['username'])
+    q = '/v1/betaTesters?limit=5&filter[betaGroups]=%s&filter[email]=%s' % (g['id'], urllib.parse.quote(me['username']))
+    if ask(q)['data']:
+        print('Kevin is in the group')
+    else:
+        r = ask('/v1/betaTesters', {'data': {'type': 'betaTesters', 'attributes': {'email': me['username'], 'firstName': me.get('firstName') or 'Kevin', 'lastName': me.get('lastName') or ''}, 'relationships': {'betaGroups': {'data': [{'type': 'betaGroups', 'id': g['id']}]}}}}, soft=True)
+        print('Kevin', 'could not be put in the group: ' + r['why'] if r.get('error') else 'put in the group')
     print('::notice::Build %s is ready in TestFlight for the group %s' % (number, g['attributes']['name']))
 
 
@@ -123,9 +132,9 @@ if __name__ == '__main__':
             o.write('KEY_ID=%s\nISSUER=%s\nKEY_FILE=%s\n' % (kid, iss, f))
     elif what == 'check':
         check()
-    elif what == 'ready':
+    elif what in ('ready', 'team'):
         team, a = check()
-        if not a:
+        if not a and what == 'ready':
             sys.exit('::error::Make the app in App Store Connect first')
         if not re.fullmatch(r'[A-Z0-9]{10}', team or ''):
             sys.exit('::error::Apple did not give the Team ID')

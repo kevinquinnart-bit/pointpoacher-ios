@@ -1,6 +1,7 @@
-# Point Poacher iPhone app - signed and sent to TestFlight (workflow v2, 1 Jan 2027, app 1.1.3). By hand only, never on a push.
+# Point Poacher iPhone app - signed and sent to TestFlight (workflow v3, 1 Jan 2027, app 1.1.3). By hand only, never on a push.
 #   what=check  asks Apple whether the key works, makes the two bundle IDs if they are not there, lists the builds (a minute, no Mac)
 #   what=try    builds the app for a real iPhone as TestFlight would get it, without the key, and sends nothing
+#   what=sign   the same, and signs it with Apple's certificate, and sends nothing (works before the app is in App Store Connect)
 #   what=send   builds, signs, sends it to TestFlight, waits for Apple and gives it to Kevin
 #
 # What it needs: one secret, APPLE_KEY, made by Kevin's key page (an App Store Connect team key with the Admin role; .github/asc.py says
@@ -17,7 +18,7 @@ on:
         description: check the key, try the build, or send it
         default: check
         type: choice
-        options: [check, try, send]
+        options: [check, try, sign, send]
 
 permissions:
   contents: read
@@ -55,12 +56,12 @@ jobs:
           xcodebuild -version
 
       - name: Is Apple ready for it
-        if: inputs.what == 'send'
+        if: inputs.what == 'send' || inputs.what == 'sign'
         env:
           APPLE_KEY: ${{ secrets.APPLE_KEY }}
         run: |
           python3 .github/asc.py unpack "$RUNNER_TEMP/keys"
-          python3 .github/asc.py ready
+          python3 .github/asc.py ${{ inputs.what == 'send' && 'ready' || 'team' }}
 
       # Alerts from the server, and the folder the app shares with the part of it that draws the alert cards, are only
       # allowed in an app signed with the paid membership, so they are put in here and not in the free builds.
@@ -100,15 +101,17 @@ jobs:
           ! strings "$APP/PointPoacher" | grep -i "99000001\|pretend-fpl" || { echo "::error::the pretend FPL is in the real app"; exit 1; }
           test -f "$APP/PrivacyInfo.xcprivacy"
 
-      - name: Sign it and send it to TestFlight
-        if: inputs.what == 'send'
+      - name: Sign it, and send it to TestFlight
+        if: inputs.what == 'send' || inputs.what == 'sign'
+        env:
+          WHERE: ${{ inputs.what == 'send' && 'upload' || 'export' }}
         run: |
           cat > export.plist <<P
           <?xml version="1.0" encoding="UTF-8"?>
           <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
           <plist version="1.0"><dict>
             <key>method</key><string>app-store-connect</string>
-            <key>destination</key><string>upload</string>
+            <key>destination</key><string>$WHERE</string>
             <key>teamID</key><string>$TEAM</string>
             <key>signingStyle</key><string>automatic</string>
             <key>manageAppVersionAndBuildNumber</key><false/>
@@ -121,6 +124,11 @@ jobs:
               find /var/folders "$TMPDIR" -name "IDEDistribution.standard.log" 2>/dev/null | head -1 | xargs -I{} sh -c 'grep -iE "error|denied|profile" "{}" | sort -u | tail -30'
               exit 1; }
           tail -5 export.log
+          if [ "$WHERE" = export ]; then
+            unzip -q out/*.ipa -d signed; APP=signed/Payload/PointPoacher.app
+            for b in "$APP" "$APP/PlugIns/AlertService.appex"; do echo "== $(basename "$b")"; codesign -dvv "$b" 2>&1 | grep "^Authority" | sed 's/: .*/: (name left out)/'; codesign -d --entitlements :- "$b" 2>/dev/null | plutil -p - | grep -v "team-identifier\|application-identifier"; done
+            codesign -v --deep --strict "$APP" && echo "::notice::Signed with Apple's certificate. Nothing was sent."
+          fi
 
       - name: Wait for Apple, then give it to Kevin
         if: inputs.what == 'send'

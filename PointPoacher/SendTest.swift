@@ -25,10 +25,12 @@ private final class TouchWatcher: UIGestureRecognizer {
 enum SendTest {
     private static var touches: [String] = []
     private static var watching = false
+    private static weak var page: WKWebView?
     static func felt(_ what: String, _ p: CGPoint) {
         let f = DateFormatter(); f.dateFormat = "HH:mm:ss.SSS"
         touches.append("\(f.string(from: Date())) \(what) \(Int(p.x)),\(Int(p.y))")
         if touches.count > 12 { touches.removeFirst(touches.count - 12) }
+        if what != "down" { page?.evaluateJavaScript("window.__ppPhoneFelt=(window.__ppPhoneFelt||0)+1", completionHandler: nil) }
     }
     private static let env = ProcessInfo.processInfo.environment
     static let js = env["PP_SENDTEST_JS"] ?? ""
@@ -58,6 +60,7 @@ enum SendTest {
             st.set("saved_email", mail); st.set("bearer_token", bearer); st.set("team_id", team)
             st.set("bearer_token_" + mail, bearer); st.set("team_id_" + mail, team)
         }
+        page = vc.webView
         vc.webView.accessibilityElementsHidden = true   // the finger goes by place, and reading this whole page takes a minute
         let l = UILabel(frame: CGRect(x: 0, y: 0, width: 4, height: 4))
         l.text = " "; l.isUserInteractionEnabled = false; l.isAccessibilityElement = true

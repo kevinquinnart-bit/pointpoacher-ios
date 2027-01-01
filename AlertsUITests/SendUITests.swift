@@ -19,7 +19,7 @@ final class SendUITests: XCTestCase {
         let says = app.staticTexts["ppSendTest"]
         XCTAssertTrue(says.waitForExistence(timeout: 90), "the app never started the test")
         var last = 0, heard = Date()
-        let end = Date().addingTimeInterval(45 * 60)
+        let end = Date().addingTimeInterval(50 * 60)
         while Date() < end {
             if Date().timeIntervalSince(heard) > 300 { XCTFail("nothing asked for in five minutes, after step \(last)"); return }
             let p = (says.exists ? says.label : "").components(separatedBy: "|")

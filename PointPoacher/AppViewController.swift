@@ -1,4 +1,4 @@
-// Point Poacher iPhone app v1.1.2 - AppViewController.swift
+// Point Poacher iPhone app v1.1.4 - AppViewController.swift
 // The app: one full-screen web view showing https://app.pointpoacher.com, plus the same "NativeApp" bridge the
 // Android app gives the page (MainActivity.kt addJavascriptInterface), so sign-in, account switching and renewal work
 // the same way. Every screen, wording and fix lives on the server, so changes there show here with no new build.
@@ -555,7 +555,12 @@ final class AppViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
         })();
         """
         webView.evaluateJavaScript(js) { [weak self] _, _ in
-            Alerts.shared.onOpen = { [weak self] go in self?.eval("try{window._ppGo&&window._ppGo('\(go)')}catch(e){}") }
+            Alerts.shared.onOpen = { [weak self] go in
+                self?.eval("try{window._ppGo&&window._ppGo('\(go)')}catch(e){}")
+                #if DEBUG
+                if let vc = self { SelfTest.went(go, vc) }
+                #endif
+            }
             Alerts.shared.deliver()
             guard let self = self, self.selfTest else { return }
             SelfTest.pageLoaded(self)

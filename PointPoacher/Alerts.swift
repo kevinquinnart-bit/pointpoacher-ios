@@ -1,4 +1,4 @@
-// Point Poacher iPhone app v1.1.1 - Alerts.swift
+// Point Poacher iPhone app v1.1.4 - Alerts.swift
 // Alerts on the iPhone, answering the app page's Alerts screen the way the Android app does (PpReminders and
 // PpMessagingService in MainActivity.kt): asking to show them, deadline reminders set on the phone itself, a test, and
 // what a tap opens. Alerts from the server need Apple's push service, which comes with the paid Apple account: the app asks
@@ -153,14 +153,32 @@ final class Alerts: NSObject, UNUserNotificationCenterDelegate {
     }
 
     func userNotificationCenter(_ c: UNUserNotificationCenter, didReceive r: UNNotificationResponse, withCompletionHandler done: @escaping () -> Void) {
+        tapped(r)
+        done()
+    }
+
+    /// v1.1.4: a tap that opens the app can be told twice, here and as the window is made (SceneDelegate). The first counts.
+    private var lastTap = ""
+    func tapped(_ r: UNNotificationResponse) {
+        let one = "\(r.notification.request.identifier) \(r.notification.date.timeIntervalSince1970)"
+        if one == lastTap { return }
+        lastTap = one
         let u = r.notification.request.content.userInfo
         if let s = u["url"] as? String, s.hasPrefix("https://"), let link = URL(string: s) {
-            UIApplication.shared.open(link)
+            openLink(link)
         } else if let go = u["go"] as? String, go.range(of: "^[a-z]{2}:[0-9:]{1,24}$", options: .regularExpression) != nil {
             waiting = go
             deliver()
         }
-        done()
+    }
+
+    /// The phone opens another app's page only for an app that is on the screen, which this one is not yet when the tap opened it.
+    private func openLink(_ u: URL) {
+        if UIApplication.shared.applicationState == .active { UIApplication.shared.open(u); return }
+        var up: NSObjectProtocol?
+        up = NotificationCenter.default.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { _ in
+            if let x = up { NotificationCenter.default.removeObserver(x); up = nil; UIApplication.shared.open(u) }
+        }
     }
 
     /// Hands a waiting tap to the page, now or once the page has opened.

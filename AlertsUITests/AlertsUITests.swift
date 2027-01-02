@@ -1,4 +1,4 @@
-// Point Poacher iPhone app v1.1.0 - AlertsUITests.swift
+// Point Poacher iPhone app v1.1.4 - AlertsUITests.swift
 // Shows real alerts on a simulated iPhone, as a person sees them, and takes their pictures: the question the iPhone asks, the
 // banner on the Home Screen, and the card once an alert is opened.
 import XCTest
@@ -29,5 +29,37 @@ final class AlertsUITests: XCTestCase {
         banner.swipeDown()
         sleep(3)
         keep("alerts-3-opened")
+    }
+
+    /// v1.1.4: a tap on an alert opens what the alert is about: with the app closed, with the app put away, and a page outside the app.
+    /// What the app's own page then shows is checked by the app itself (SelfTest.went) and read by .github/check_selftest.py.
+    func testTapOpens() {
+        continueAfterFailure = true
+        tap("go|lu:1:2", closed: true, "alerts-4-tap-closed")
+        tap("go|lu:7:11", closed: false, "alerts-5-tap-away")
+        tap("url|https://www.premierleague.com/", closed: true, nil)
+        let safari = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")
+        XCTAssertTrue(safari.wait(for: .runningForeground, timeout: 60), "the page outside the app never opened")
+        sleep(5)
+        keep("alerts-6-tap-outside")
+    }
+
+    private func tap(_ what: String, closed: Bool, _ picture: String?) {
+        let app = XCUIApplication()
+        app.launchArguments = ["-ppAlertsDemo"]
+        app.launchEnvironment = ["PP_DEMO_TAP": what]
+        app.launch()
+        let allow = home.buttons["Allow"]
+        if allow.waitForExistence(timeout: 5) { allow.tap() }
+        sleep(4)   // the alert is set, to come in fifteen seconds
+        XCUIDevice.shared.press(.home)
+        if closed { app.terminate() }
+        let banner = home.otherElements.descendants(matching: .any).matching(identifier: "NotificationShortLookView").firstMatch
+        XCTAssertTrue(banner.waitForExistence(timeout: 90), what + ": no alert came")
+        banner.tap()
+        guard let p = picture else { return }
+        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 60), what + ": the tap did not open the app")
+        sleep(75)
+        keep(p)
     }
 }

@@ -11,7 +11,7 @@ on:
     inputs:
       mac:
         description: Which of GitHub's Macs to build on
-        default: macos-26-intel
+        default: xcode-27
         type: choice
         options: [macos-26-intel, macos-26, macos-15, macos-15-intel, xcode-27]
 
@@ -19,12 +19,12 @@ permissions:
   contents: write
 
 concurrency:
-  group: iphone-build-${{ inputs.mac || 'macos-26-intel' }}-${{ github.ref_name }}
+  group: iphone-build-${{ inputs.mac || 'xcode-27' }}-${{ github.ref_name }}
   cancel-in-progress: true
 
 jobs:
   build:
-    runs-on: ${{ inputs.mac || 'macos-26-intel' }}
+    runs-on: ${{ inputs.mac || 'xcode-27' }}
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
@@ -67,6 +67,7 @@ jobs:
                   if re.fullmatch(r"iPhone \d+( Pro)?", x["name"]):
                       k=(v,x["name"])
                       if best is None or k>best[0]: best=(k,x["udid"])
+          import sys as s2; print("iOS",".".join(map(str,best[0][0])),best[0][1],file=s2.stderr)
           print(best[1])')
           echo "UDID=$UDID" >> "$GITHUB_ENV"
           xcrun simctl list devices | grep "$UDID"
@@ -91,6 +92,7 @@ jobs:
                   n = a.get('suggestedHumanReadableName', '').split('_')[0]
                   if n.startswith('alerts-'): shutil.copy(os.path.join('shots', a['exportedFileName']), f'report/{n}.png'); print(n)
           PY
+          cp "$(xcrun simctl get_app_container "$UDID" com.pointpoacher.app data)"/Documents/selftest/tap-* report/ || true
 
       - name: Run it on a simulated iPhone
         env:
@@ -182,6 +184,7 @@ jobs:
             pic alerts-2-banner "Alerts on the Home Screen"
             pic alerts-3-opened "An alert, opened"
             pic alerts-1-question "The iPhone asks first"
+            pic alerts-4-tap-closed "An alert tapped with the app closed"; pic alerts-5-tap-away "An alert tapped with the app put away"; pic alerts-6-tap-outside "An alert that opens a page outside the app"
             if [ -f flow.gif ]; then printf '### The whole run, one picture a second (played at double speed)\n\n<img src="flow.gif" width="300">\n\n'; fi
             pic 0-startup "Start-up screen"; pic stage1 "First screen"; pic stage2 "After tapping Sign in"
             pic stage3 "After tapping Back, or signed in"; pic stage4 "After a sign-in hand-over"

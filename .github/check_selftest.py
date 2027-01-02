@@ -1,4 +1,4 @@
-# Point Poacher iPhone app - reads the self-test files and writes a plain report on the build page (v6).
+# Point Poacher iPhone app - reads the self-test files and writes a plain report on the build page (v7).
 # Fails the build if any check fails.
 import json, os, sys
 
@@ -41,7 +41,9 @@ checks = [
 ]) + [
     ("Every kind of alert card draws", len(al.get("cards", [])) == al.get("wanted", -1)),
     ("Deadline reminders are set on the phone", al.get("reminders") == 6),
-    ("Real alerts show on the Home Screen", said("alerts-shown.txt") == "pass"),
+    ("Real alerts show on the Home Screen, and a tap opens what they say", said("alerts-shown.txt") == "pass"),
+    ("A tapped alert opens its match, app closed", load("tap-lu12.json").get("up") is True),
+    ("A tapped alert opens its match, app put away", load("tap-lu711.json").get("up") is True),
     ("Builds for a real iPhone", said("device.txt") == "built"),
 ]
 lines = ["## iPhone simulator self-test", "", "| Check | Result |", "|---|---|"]

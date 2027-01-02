@@ -1,6 +1,6 @@
 # Point Poacher iPhone app - notes for any Claude chat
 
-CLAUDE.md v11, 1 Jan 2027. Owner: Kevin (not a software engineer: plain English, short replies, full tappable links,
+CLAUDE.md v12, 2 Jan 2027. Owner: Kevin (not a software engineer: plain English, short replies, full tappable links,
 never ask him to run commands or upload files). The main project is kevinquinnart-bit/fpl-advisor-android (private):
 the server and the app page live there, and its CLAUDE.md has the rest.
 
@@ -16,12 +16,18 @@ the server and the app page live there, and its CLAUDE.md has the rest.
   the phone keeps itself (Alerts.swift), which work without the Apple membership.
 - Match alerts come from the server through Apple: ready on both sides (pwa-v5740), asleep until APNS_KEY is set on the
   server. The app asks Apple for its address only in a build with PP_PUSH=YES, which testflight.yml makes.
+- Since 1.1.4 (2 Jan 2027) it is made with Apple's iOS 27 tools (Xcode 27, GitHub's free xcode-27 Macs) and its window is made by SceneDelegate.swift. Apple's email about build 8 (ITMS-90725, 2 Jan) was early notice:
+  from April 2027 it takes no upload made with older tools. Made with the new ones the old way, window in AppDelegate, the app never opens (tried: 1 of 14): never put it back there.
 - Build: a push to main, or by hand (gh api -X POST repos/kevinquinnart-bit/pointpoacher-ios/actions/workflows/build.yml/
-  dispatches -f ref=main -f 'inputs[mac]=macos-26-intel'). It runs the app on a simulated iPhone with -ppSelfTest, takes a
+  dispatches -f ref=main -f 'inputs[mac]=xcode-27'). Both tests also take: app= (the app made on one Mac, tried on another Mac's iPhone: -f 'inputs[mac]=macos-26' -f 'inputs[app]=xcode-27' is the new tools' app on iOS 26),
+  ios= (18, 26.1; macos-15 has 18 and 26), phone= (a whole name, such as iPhone Duo). A try-out branch has its own page, report-BRANCH. It runs the app on a simulated iPhone with -ppSelfTest, takes a
   picture of each stage, shows real alerts on the Home Screen (AlertsUITests) and fails if a check fails
   (.github/check_selftest.py). The report, with every picture:
   https://github.com/kevinquinnart-bit/pointpoacher-ios/blob/report/README.md
-- Last run: 25 Dec 2026, 14 of 14 passed, page pwa-v5740.
+- 1.1.4, made with Xcode 27.2 (2 Jan 2027, pwa-v5785). Send test 15 of 15 on iOS 27.2, 26.5, 26.2 and 18.6. Start-up, a real sign-in and alerts: all right on iOS 27.2, 26.5 and 18.6, and a tapped alert opens its match with the app closed
+  and with it put away, and a page outside the app opens in Safari. What was in TestFlight that morning (1.1.3, made with Xcode 26) also passed the send test on iOS 27.2, 15 of 15.
+- A simulated iPhone only just started on iOS 27 needs up to fifteen minutes before its alerts work at all: the question comes minutes late and the first alerts are refused ("Source is not authorized"). A tiny app that did nothing but ask
+  showed the same (2 Jan). After that they come at once. So the alert test waits ten minutes for the question and has ten goes at the first alert; a miss there on a slow Mac is the Mac.
 - Send test (1 Jan 2027, .github/workflows/sends.yml, by hand: gh api -X POST repos/kevinquinnart-bit/pointpoacher-ios/actions/workflows/
   sends.yml/dispatches -f ref=main): a finger presses every button that sends something (captain, substitution, transfer, chip on and off,
   Approve the plan), with the app put away in the middle, a save refused, an answer lost, and the app closed and opened. SendTests/
@@ -32,7 +38,7 @@ the server and the app page live there, and its CLAUDE.md has the rest.
   reaches the phone; the log says "the phone felt it and the page did not" only when it is the page. Several at once: -f 'inputs[tag]=a'.
   The second step changes the page under the finger on purpose: Safari then drops the click. pwa-v5780: 5 of 11 presses lost, the same on two phones; with pwa-v5781's fix put in ahead of it (branch try-5781): none, 15 of 15 steps on both.
   Live on pwa-v5781 (1 Jan, 09:55): no press lost on either phone; 15 of 15 on macos-15. The macos-26 run stopped at step 3 because the Mac's own test finger timed out ("Timed out while evaluating UI query", no press was made): the machine, not the app.
-  It fails on any page older than pwa-v5781. The first few steps alone: -f 'inputs[only]=2'.
+  It fails on any page older than pwa-v5781. The first few steps alone: -f 'inputs[only]=2'. Another iOS or another Mac's app: app=, ios=, phone=, as in Build above.
   While a gameweek is being played the app opens on Review, so steps.js (v5) presses Plan first and waits for the shirts to finish sliding to their Plan places; when the page moved under a finger that came late it looks and presses again, and says so ("moved").
   1 Jan, pwa-v5784, GW19 live: 15 of 15 on macos-15. The macos-26-intel run stopped three times on the test or the Mac, never on the app: a slip in the test (a missing word), a shirt measured in the middle of that slide (the film shows it), the app brought back two minutes late.
   The macos-26 run after it (pwa-v5785, 23:07): 12 of 15, every step that sends a transfer, a chip or the whole plan; the three misses were the finger, which came over three minutes late (once after the page had been loaded again, on the Review button).
@@ -44,6 +50,7 @@ the server and the app page live there, and its CLAUDE.md has the rest.
 ## TestFlight (Kevin paid Apple on 1 Jan 2027; individual membership, renews 1 Jan 2028)
 - One secret in this project, APPLE_KEY: an App Store Connect team key with the Admin role, as one line. Kevin made the line on his phone with his key page
   (https://claude.ai/artifact/FePZnvaKskHHahs7FrYdo5, private to him) and pasted it into GitHub himself. Never ask for it in a chat. Its parts and every question to Apple are in .github/asc.py. Chats cannot read or set secrets.
+- It opens the real app (Release, no test parts) on a simulated iPhone before it sends, and sends nothing if the first screen is not right (since v7, 2 Jan).
 - .github/workflows/testflight.yml, by hand: gh api -X POST repos/kevinquinnart-bit/pointpoacher-ios/actions/workflows/testflight.yml/dispatches -f ref=main -f 'inputs[what]=check' (is the key good; makes the two
   bundle IDs), what=try (the real-iPhone build, no key, sends nothing), what=sign (the same, signed), what=send (signs, sends, waits for Apple, gives it to Kevin). The build number is the workflow's own run number.
 - FIRST BUILD IN TESTFLIGHT: app 1.1.3, build 8, 1 Jan 2027 18:44, ready for the internal group "Kevin" with him in it. Not yet installed on a real iPhone; no real save made from it yet.

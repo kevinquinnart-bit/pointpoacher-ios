@@ -1,4 +1,4 @@
-# Point Poacher iPhone app - reads what the send test saved and writes its page (v1, 1 Jan 2027). Fails if any step failed or was never reached.
+# Point Poacher iPhone app - reads what the send test saved and writes its page (v2, 2 Jan 2027). Fails if any step failed or was never reached.
 import datetime, glob, json, os, sys
 d = sys.argv[1]
 def said(n):
@@ -8,7 +8,7 @@ def said(n):
 try: z = json.loads(said("done.json"))
 except ValueError: z = {}
 res = z.get("res") or []
-lines = ["# Sending from the iPhone app", "", f"{datetime.datetime.now(datetime.timezone.utc):%d %b %Y %H:%M} UTC, simulated {said('phone.txt').split('(')[0].strip() or 'iPhone'}, page {z.get('build', '?')}. A pretend FPL: nobody's team was touched.", "", "| What a person does | Result |", "|---|---|"]
+lines = ["# Sending from the iPhone app", "", f"{datetime.datetime.now(datetime.timezone.utc):%d %b %Y %H:%M} UTC, simulated {said('phone.txt').split('(')[0].strip() or 'iPhone'}, page {z.get('build', '?')}, app made with {said('tools.txt') or '?'}. A pretend FPL: nobody's team was touched.", "", "| What a person does | Result |", "|---|---|"]
 for r in res: lines.append(f"| {r['name']} | {'PASS' if r['ok'] else 'FAIL: ' + r.get('why', '')} |")
 if not res: lines += ["| The steps did not finish | FAIL |"]
 ok = bool(res) and all(r["ok"] for r in res) and said("finger.txt") == "finished"

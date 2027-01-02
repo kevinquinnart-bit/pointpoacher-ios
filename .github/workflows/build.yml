@@ -1,4 +1,4 @@
-# Point Poacher iPhone app - build and test on a simulated iPhone (workflow v15).
+# Point Poacher iPhone app - build and test on a simulated iPhone (workflow v16, 2 Jan 2027).
 # Runs on GitHub's Mac machines, free because this project is public. No Apple account or signing is needed for a
 # simulator build. The report at the end of each run has screenshots, the self-test results, the app for a simulator and the
 # app for a real iPhone, unsigned.
@@ -11,20 +11,20 @@ on:
     inputs:
       mac:
         description: Which of GitHub's Macs to build on
-        default: macos-26-intel
+        default: xcode-27
         type: choice
-        options: [macos-26-intel, macos-26, macos-15, macos-15-intel]
+        options: [macos-26-intel, macos-26, macos-15, macos-15-intel, xcode-27]
 
 permissions:
   contents: write
 
 concurrency:
-  group: iphone-build-${{ inputs.mac || 'macos-26-intel' }}
+  group: iphone-build-${{ inputs.mac || 'xcode-27' }}-${{ github.ref_name }}
   cancel-in-progress: true
 
 jobs:
   build:
-    runs-on: ${{ inputs.mac || 'macos-26-intel' }}
+    runs-on: ${{ inputs.mac || 'xcode-27' }}
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
@@ -36,6 +36,9 @@ jobs:
           # XcodeGen's own ready-made copy: Homebrew builds it from scratch on an Intel Mac, which takes nine minutes.
           gh release download -R yonaskolb/XcodeGen -p xcodegen.zip -D "$RUNNER_TEMP" && unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP" &&
             echo "$RUNNER_TEMP/xcodegen/bin" >> "$GITHUB_PATH" || brew install xcodegen
+          # Apple's newest finished tools on a Mac that has iOS 27 (the image keeps several, a release candidate among them)
+          X=$(find /Applications -maxdepth 1 -type d -name 'Xcode_27*.app' ! -name '*Candidate*' ! -name '*eta*' | sort -V | tail -1)
+          if [ -n "$X" ]; then echo "DEVELOPER_DIR=$X/Contents/Developer" >> "$GITHUB_ENV"; export DEVELOPER_DIR="$X/Contents/Developer"; fi
           xcodebuild -version
 
       - name: Make the Xcode project
@@ -64,6 +67,7 @@ jobs:
                   if re.fullmatch(r"iPhone \d+( Pro)?", x["name"]):
                       k=(v,x["name"])
                       if best is None or k>best[0]: best=(k,x["udid"])
+          import sys as s2; print("iOS",".".join(map(str,best[0][0])),best[0][1],file=s2.stderr)
           print(best[1])')
           echo "UDID=$UDID" >> "$GITHUB_ENV"
           xcrun simctl list devices | grep "$UDID"
@@ -88,6 +92,7 @@ jobs:
                   n = a.get('suggestedHumanReadableName', '').split('_')[0]
                   if n.startswith('alerts-'): shutil.copy(os.path.join('shots', a['exportedFileName']), f'report/{n}.png'); print(n)
           PY
+          cp "$(xcrun simctl get_app_container "$UDID" com.pointpoacher.app data)"/Documents/selftest/tap-* report/ || true
 
       - name: Run it on a simulated iPhone
         env:
@@ -179,6 +184,7 @@ jobs:
             pic alerts-2-banner "Alerts on the Home Screen"
             pic alerts-3-opened "An alert, opened"
             pic alerts-1-question "The iPhone asks first"
+            pic alerts-4-tap-closed "An alert tapped with the app closed"; pic alerts-5-tap-away "An alert tapped with the app put away"; pic alerts-6-tap-outside "An alert that opens a page outside the app"
             if [ -f flow.gif ]; then printf '### The whole run, one picture a second (played at double speed)\n\n<img src="flow.gif" width="300">\n\n'; fi
             pic 0-startup "Start-up screen"; pic stage1 "First screen"; pic stage2 "After tapping Sign in"
             pic stage3 "After tapping Back, or signed in"; pic stage4 "After a sign-in hand-over"
@@ -187,9 +193,10 @@ jobs:
             for f in card-*.png; do [ -f "$f" ] && pic "${f%.png}" "$(echo "${f%.png}" | sed 's/card-//')" 500 || true; done
             echo "Downloads: the app for a simulated iPhone (PointPoacher-simulator.zip) and for a real one, unsigned (PointPoacher-unsigned.ipa), are in this branch."
           } > README.md
-          git init -q -b report
+          B=report; if [ "${{ github.ref_name }}" != main ]; then B="report-${{ github.ref_name }}"; fi   # a try-out branch has a page of its own
+          git init -q -b "$B"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
           git commit -qm "Report for run ${{ github.run_id }}"
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" report
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" "$B"

@@ -30,7 +30,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: iphone-build-${{ inputs.mac || 'xcode-27' }}-${{ inputs.app || 'the same' }}-${{ github.ref_name }}
+  group: iphone-build-${{ inputs.mac || 'xcode-27' }}-${{ inputs.app || 'the same' }}-${{ inputs.ios }}-${{ inputs.phone }}-${{ github.ref_name }}
   cancel-in-progress: true
 
 jobs:
@@ -256,7 +256,8 @@ jobs:
             for f in card-*.png; do [ -f "$f" ] && pic "${f%.png}" "$(echo "${f%.png}" | sed 's/card-//')" 500 || true; done
             echo "Downloads: the app for a simulated iPhone (PointPoacher-simulator.zip) and for a real one, unsigned (PointPoacher-unsigned.ipa), are in this branch."
           } > README.md
-          B=report; if [ "${{ github.ref_name }}" != main ]; then B="report-${{ github.ref_name }}"; fi   # a try-out branch has a page of its own
+          # the page everyone looks at is the plain run from main; a try-out branch, another iOS or another phone has a page of its own
+          B=report; W=$(printf '%s-%s' '${{ inputs.ios }}' '${{ inputs.phone }}' | tr -cd 'A-Za-z0-9.'); if [ "${{ github.ref_name }}" != main ]; then B="$B-${{ github.ref_name }}"; fi; if [ -n "$W" ]; then B="$B-$W"; fi
           git init -q -b "$B"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

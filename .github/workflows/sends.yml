@@ -12,6 +12,9 @@ on:
         default: macos-26
         type: choice
         options: [macos-26-intel, macos-26, macos-15, macos-15-intel, xcode-27]
+      ios:
+        description: Which iOS, such as 18 or 26.1 (empty = the newest that Mac has)
+        default: ''
       app:
         description: Build the app itself on another Mac, with that Mac's tools (the iPhone and the finger stay those of the Mac above)
         default: the same
@@ -105,14 +108,19 @@ jobs:
           /usr/libexec/PlistBuddy -c 'Print :DTSDKName' -c 'Print :CFBundleShortVersionString' "$P/PointPoacher.app/Info.plist"
 
       - name: Start a simulated iPhone
+        env:
+          IOS: ${{ inputs.ios }}
         run: |
-          UDID=$(xcrun simctl list devices available -j | python3 -c '
-          import json,sys,re
+          xcrun simctl list runtimes | grep iOS || true
+          UDID=$(xcrun simctl list devices available -j | IOS="$IOS" python3 -c '
+          import json,os,sys,re
+          want=os.environ["IOS"].split(".") if os.environ["IOS"] else []
           d=json.load(sys.stdin)["devices"]
           best=None
           for rt,devs in d.items():
               if "iOS" not in rt: continue
               v=tuple(int(x) for x in re.findall(r"\d+", rt.split("iOS")[-1])[:2])
+              if [str(x) for x in v][:len(want)] != want: continue
               for x in devs:
                   if re.fullmatch(r"iPhone \d+( Pro)?", x["name"]):
                       k=(v,x["name"])

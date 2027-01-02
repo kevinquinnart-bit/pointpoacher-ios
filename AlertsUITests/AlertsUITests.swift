@@ -19,7 +19,9 @@ final class AlertsUITests: XCTestCase {
         app.launchArguments = ["-ppAlertsDemo"]
         app.launch()
         let allow = home.buttons["Allow"]
-        XCTAssertTrue(allow.waitForExistence(timeout: 60), "the iPhone never asked about notifications")
+        // A simulated iPhone that has just been started on iOS 27 needs minutes before its alerts work at all: a tiny app that does
+        // nothing but ask had its question on the screen after three (2 Jan 2027). A real iPhone is long past that.
+        XCTAssertTrue(allow.waitForExistence(timeout: 600), "the iPhone never asked about notifications")
         keep("alerts-1-question")
         allow.tap()
         XCUIDevice.shared.press(.home)

@@ -1,8 +1,10 @@
-# Point Poacher iPhone app - signed and sent to TestFlight (workflow v6, 1 Jan 2027, app 1.1.3). By hand only, never on a push.
+# Point Poacher iPhone app - signed and sent to TestFlight (workflow v7, 2 Jan 2027, app 1.1.4). By hand only, never on a push.
 #   what=check  asks Apple whether the key works, makes the two bundle IDs if they are not there, lists the builds (a minute, no Mac)
 #   what=try    builds the app for a real iPhone as TestFlight would get it, without the key, and sends nothing
 #   what=sign   the same, and signs it with Apple's certificate, and sends nothing (works before the app is in App Store Connect)
 #   what=send   builds, signs, sends it to TestFlight, waits for Apple and gives it to Kevin
+# Built with Apple's iOS 27 tools, which Apple asks for from April 2027 (ITMS-90725, its email about build 8). Before anything is sent the same
+# code is opened on a simulated iPhone: an app that never opens is not sent.
 #
 # What it needs: one secret, APPLE_KEY, made by Kevin's key page (an App Store Connect team key with the Admin role; .github/asc.py says
 # what is in it), and the app made once in App Store Connect with the bundle ID com.pointpoacher.app.
@@ -43,7 +45,7 @@ jobs:
 
   build:
     if: inputs.what != 'check'
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
@@ -55,7 +57,10 @@ jobs:
           gh release download -R yonaskolb/XcodeGen -p xcodegen.zip -D "$RUNNER_TEMP" && unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP" &&
             echo "$RUNNER_TEMP/xcodegen/bin" >> "$GITHUB_PATH" || brew install xcodegen
           python3 -c 'import cryptography' 2>/dev/null || python3 -m pip install --break-system-packages -q cryptography
-          xcodebuild -version
+          # the newest finished tools on the machine (it keeps several, a release candidate among them, and Apple wants finished ones)
+          X=$(find /Applications -maxdepth 1 -type d -name 'Xcode_27*.app' ! -name '*Candidate*' ! -name '*eta*' | sort -V | tail -1)
+          echo "DEVELOPER_DIR=$X/Contents/Developer" >> "$GITHUB_ENV"; export DEVELOPER_DIR="$X/Contents/Developer"
+          xcodebuild -version; xcrun altool --help 2>&1 | grep -iE "version|--upload|--validate|api-?key|api-?issuer" | head -20
 
       - name: Is Apple ready for it
         if: inputs.what == 'send' || inputs.what == 'sign'
@@ -97,9 +102,35 @@ jobs:
           for b in "$APP" "$EXT"; do echo "== $(basename "$b")"; for k in CFBundleIdentifier CFBundleShortVersionString CFBundleVersion MinimumOSVersion; do echo "$k $(/usr/libexec/PlistBuddy -c "Print $k" "$b/Info.plist")"; done; codesign -d --entitlements :- "$b" 2>/dev/null | plutil -p - || echo 'asks for nothing special'; done
           [ "$(/usr/libexec/PlistBuddy -c 'Print PPPush' "$APP/Info.plist")" = YES ]
           [ "$(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "$APP/Info.plist")" = "$(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "$EXT/Info.plist")" ]
+          [ "$(/usr/libexec/PlistBuddy -c 'Print UIApplicationSceneManifest:UISceneConfigurations:UIWindowSceneSessionRoleApplication:0:UISceneDelegateClassName' "$APP/Info.plist")" = PointPoacher.SceneDelegate ]
+          /usr/libexec/PlistBuddy -c 'Print DTSDKName' "$APP/Info.plist" | tee sdk.txt; grep -q '^iphoneos2[7-9]' sdk.txt
           ls "$APP"; lipo -archs "$APP/PointPoacher"; du -sh "$APP"
           ! strings "$APP/PointPoacher" | grep -i "99000001\|pretend-fpl" || { echo "::error::the pretend FPL is in the real app"; exit 1; }
           test -f "$APP/PrivacyInfo.xcprivacy"
+
+      # The real-iPhone build cannot run here, so the same code (Release, no test parts) is built for a simulated one and has to get as far as
+      # its first screen, with the Sign in button on it.
+      - name: Open it on a simulated iPhone first
+        run: |
+          xcodebuild -project PointPoacher.xcodeproj -scheme PointPoacher -configuration Release -destination 'generic/platform=iOS Simulator' ONLY_ACTIVE_ARCH=NO \
+            ARCHS="$(uname -m)" -derivedDataPath sim CODE_SIGNING_ALLOWED=NO PP_PUSH=NO build > sim.log 2>&1 || { grep -E "error:" sim.log | sort -u | head; exit 1; }
+          UDID=$(xcrun simctl list devices available -j | python3 -c '
+          import json,sys,re
+          d=json.load(sys.stdin)["devices"]
+          print(max((tuple(int(x) for x in re.findall(r"\d+", rt.split("iOS")[-1])[:2]), x["name"], x["udid"]) for rt,v in d.items() if "iOS" in rt for x in v if re.fullmatch(r"iPhone \d+( Pro)?", x["name"]))[2])')
+          xcrun simctl boot "$UDID"; xcrun simctl bootstatus "$UDID" -b > /dev/null
+          xcrun simctl install "$UDID" sim/Build/Products/Release-iphonesimulator/PointPoacher.app
+          xcrun simctl launch "$UDID" com.pointpoacher.app -ppSelfTest
+          F=$(xcrun simctl get_app_container "$UDID" com.pointpoacher.app data)/Documents/selftest/stage1.json
+          for i in $(seq 1 180); do [ -f "$F" ] && break; sleep 1; done
+          cat "$F" || { echo "::error::the app did not get to its first screen: nothing sent"; exit 1; }
+          python3 - "$F" <<'P'
+          import json, sys
+          s = json.load(open(sys.argv[1]))
+          assert s.get('signInButton') == 'shown' and s.get('nativeApp') is True and s.get('errors') == [], s
+          P
+          xcrun simctl shutdown "$UDID" || true
+          echo "::notice::It opens, and its first screen is right"
 
       - name: Sign it
         if: inputs.what == 'send' || inputs.what == 'sign'

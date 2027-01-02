@@ -18,9 +18,13 @@ final class AlertsUITests: XCTestCase {
     }
 
     /// When no alert was seen: what the phone has in its list of alerts, and what it calls the things on its screen.
-    private func look(_ name: String) {
+    private func pullDown() {
         home.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.005)).press(forDuration: 0.1, thenDragTo: home.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.8)))
         sleep(3)
+    }
+
+    private func look(_ name: String) {
+        pullDown()
         keep(name)
         let t = XCTAttachment(string: home.debugDescription)
         t.name = name + "-words"; t.lifetime = .keepAlways
@@ -34,14 +38,23 @@ final class AlertsUITests: XCTestCase {
         app.launchArguments = ["-ppAlertsDemo"]
         app.launch()
         let allow = home.buttons["Allow"]
-        // A simulated iPhone that has just been started on iOS 27 needs minutes before its alerts work at all: a tiny app that does
-        // nothing but ask had its question on the screen after three (2 Jan 2027). A real iPhone is long past that.
+        // A simulated iPhone that has just been started on iOS 27 needs up to fifteen minutes before its alerts work: a tiny app that did
+        // nothing but ask waited three for its question, and its first alert was then refused ("Source is not authorized"), 2 Jan 2027.
+        // After that they all come at once, ours too. So: a long wait for the question, and several goes at the first alert.
         XCTAssertTrue(allow.waitForExistence(timeout: 600), "the iPhone never asked about notifications")
         keep("alerts-1-question")
         allow.tap()
-        XCUIDevice.shared.press(.home)
         let banner = self.banner
-        if !banner.waitForExistence(timeout: 90) { XCTFail("no alert came"); look("alerts-none"); return }
+        var goes = 1
+        XCUIDevice.shared.press(.home)
+        while !banner.waitForExistence(timeout: 60) {
+            if goes == 10 { XCTFail("no alert came"); look("alerts-none"); return }
+            goes += 1
+            app.launch()
+            sleep(6)
+            XCUIDevice.shared.press(.home)
+        }
+        print("alerts came at go \(goes)")
         keep("alerts-2-banner")
         banner.swipeDown()
         sleep(3)
@@ -72,7 +85,11 @@ final class AlertsUITests: XCTestCase {
         XCUIDevice.shared.press(.home)
         if closed { app.terminate() }
         let banner = self.banner
-        if !banner.waitForExistence(timeout: 120) { XCTFail(what + ": no alert came"); look("alerts-none-" + (closed ? "closed" : "away")); return }
+        if !banner.waitForExistence(timeout: 90) {
+            // A slow Mac can take longer to close the app than the alert stays on the screen: then it is in the phone's list of alerts.
+            pullDown()
+            if !banner.waitForExistence(timeout: 10) { XCTFail(what + ": no alert came"); look("alerts-none-" + (closed ? "closed" : "away")); return }
+        }
         banner.tap()
         guard let p = picture else { return }
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: 60), what + ": the tap did not open the app")

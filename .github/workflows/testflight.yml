@@ -1,8 +1,9 @@
-# Point Poacher iPhone app - signed and sent to TestFlight (workflow v7, 2 Jan 2027, app 1.1.4). By hand only, never on a push.
+# Point Poacher iPhone app - signed and sent to TestFlight (workflow v8, 2 Jan 2027, app 1.1.4). By hand only, never on a push.
 #   what=check  asks Apple whether the key works, makes the two bundle IDs if they are not there, lists the builds (a minute, no Mac)
 #   what=try    builds the app for a real iPhone as TestFlight would get it, without the key, and sends nothing
 #   what=sign   the same, and signs it with Apple's certificate, and sends nothing (works before the app is in App Store Connect)
 #   what=send   builds, signs, sends it to TestFlight, waits for Apple and gives it to Kevin
+#   what=give   only the last part, for a build Apple already has (number = the build's number)
 # Built with Apple's iOS 27 tools, which Apple asks for from April 2027 (ITMS-90725, its email about build 8). Before anything is sent the same
 # code is opened on a simulated iPhone: an app that never opens is not sent.
 #
@@ -22,7 +23,10 @@ on:
         description: check the key, try the build, or send it
         default: check
         type: choice
-        options: [check, try, sign, send]
+        options: [check, try, sign, send, give]
+      number:
+        description: The build's number, for what=give
+        default: ''
 
 permissions:
   contents: read
@@ -32,19 +36,21 @@ concurrency:
 
 jobs:
   check:
-    if: inputs.what == 'check'
+    if: inputs.what == 'check' || inputs.what == 'give'
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - run: python3 -c 'import cryptography' 2>/dev/null || pip install --break-system-packages -q cryptography
       - name: Ask Apple
         env:
           APPLE_KEY: ${{ secrets.APPLE_KEY }}
-        run: python3 .github/asc.py check
+          WHAT: ${{ inputs.what }}
+          NUMBER: ${{ inputs.number }}
+        run: if [ "$WHAT" = give ]; then python3 .github/asc.py wait "$NUMBER"; else python3 .github/asc.py check; fi
 
   build:
-    if: inputs.what != 'check'
+    if: inputs.what != 'check' && inputs.what != 'give'
     runs-on: xcode-27
     timeout-minutes: 90
     steps:
@@ -175,9 +181,15 @@ jobs:
         if: inputs.what == 'send'
         run: |
           export API_PRIVATE_KEYS_DIR="$RUNNER_TEMP/keys"
+          # Xcode 27's sending tool can write "ERROR: ... 'CDUploaderStateInfoResumeFilePath'" (a note it keeps for itself) in the middle of a
+          # good upload (2 Jan 2027, build 11), so what counts is the tool's own verdict: SUCCEEDED for the upload, no other error for the check.
           for w in --validate-app --upload-app; do
-            xcrun altool $w -f out/*.ipa -t ios --apiKey "$KEY_ID" --apiIssuer "$ISSUER" > send.log 2>&1 && ! grep -qi "ERROR:\|UPLOAD FAILED" send.log || { echo "::error::Apple turned it down at $w"; grep -v "^ *at " send.log | cut -c1-600 | tail -40; exit 1; }
-            echo "$w: fine"
+            good=yes
+            xcrun altool $w -f out/*.ipa -t ios --apiKey "$KEY_ID" --apiIssuer "$ISSUER" > send.log 2>&1 || good=no
+            if [ $w = --upload-app ]; then if grep -q "UPLOAD SUCCEEDED" send.log; then good=yes; else good=no; fi
+            elif grep -v CDUploaderStateInfoResumeFilePath send.log | grep -qi "ERROR:\|FAILED"; then good=no; fi
+            if [ $good = no ]; then echo "::error::Apple turned it down at $w"; grep -v "^ *at " send.log | cut -c1-600 | tail -40; exit 1; fi
+            echo "$w: fine"; grep -i "succeeded\|no errors" send.log | cut -c1-200 || true
           done
 
       - name: Wait for Apple, then give it to Kevin

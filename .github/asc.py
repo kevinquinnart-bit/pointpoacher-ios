@@ -165,7 +165,7 @@ def check():
         return team, a
     print('::notice::The key works and the app is there: %s' % a['attributes']['name'])
     for b in builds(a):
-        print('build', b['attributes']['version'], b['attributes']['processingState'], b['attributes']['uploadedDate'])
+        print('build', b['attributes']['version'], b['attributes']['processingState'], b['attributes']['uploadedDate'], 'works until', b['attributes'].get('expirationDate'))
     return team, a
 
 

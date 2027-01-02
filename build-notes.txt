@@ -1,0 +1,6 @@
+/Users/runner/work/pointpoacher-ios/pointpoacher-ios/PointPoacher.xcodeproj: AlertsUITests: ld: warning: building for iOS-simulator-15.0, but linking with dylib '@rpath/libXCTestSwiftSupport.dylib' which was built for newer version 17.0
+/Users/runner/work/pointpoacher-ios/pointpoacher-ios/PointPoacher.xcodeproj: AlertsUITests: ld: warning: building for iOS-simulator-15.0, but linking with dylib '@rpath/XCTest.framework/XCTest' which was built for newer version 17.0
+/Users/runner/work/pointpoacher-ios/pointpoacher-ios/PointPoacher.xcodeproj: AlertsUITests: ld: warning: building for iOS-simulator-15.0, but linking with dylib '@rpath/XCUIAutomation.framework/XCUIAutomation' which was built for newer version 17.0
+2027-01-02 08:27:34.756 appintentsmetadataprocessor[2130:10057] warning: Metadata extraction skipped, no AppIntents.framework dependency found
+2027-01-02 08:27:46.875 appintentsmetadataprocessor[2288:10663] warning: Metadata extraction skipped, no AppIntents.framework dependency found
+2027-01-02 08:27:48.916 appintentsmetadataprocessor[2389:10882] warning: Metadata extraction skipped, no AppIntents.framework dependency found

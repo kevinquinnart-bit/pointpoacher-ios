@@ -1,0 +1,60 @@
+    t =   447.87s         Checking existence of `"NotificationShortLookView" Any`
+    t =   448.28s         Capturing element debug description
+    t =   448.88s     Checking `Expect predicate `existsNoRetry == 1` for object "NotificationShortLookView" Any`
+    t =   448.89s         Checking existence of `"NotificationShortLookView" Any`
+    t =   449.45s         Capturing element debug description
+    t =   449.87s     Checking `Expect predicate `existsNoRetry == 1` for object "NotificationShortLookView" Any`
+    t =   449.87s         Checking existence of `"NotificationShortLookView" Any`
+    t =   450.41s         Capturing element debug description
+    t =   450.90s     Checking `Expect predicate `existsNoRetry == 1` for object "NotificationShortLookView" Any`
+    t =   450.90s         Checking existence of `"NotificationShortLookView" Any`
+    t =   451.35s         Capturing element debug description
+    t =   451.85s     Checking `Expect predicate `existsNoRetry == 1` for object "NotificationShortLookView" Any`
+    t =   451.85s         Checking existence of `"NotificationShortLookView" Any`
+    t =   452.32s         Capturing element debug description
+    t =   452.85s     Checking `Expect predicate `existsNoRetry == 1` for object "NotificationShortLookView" Any`
+    t =   452.85s         Checking existence of `"NotificationShortLookView" Any`
+    t =   453.29s         Capturing element debug description
+    t =   453.90s     Checking `Expect predicate `existsNoRetry == 1` for object "NotificationShortLookView" Any`
+    t =   453.91s         Checking existence of `"NotificationShortLookView" Any`
+    t =   454.38s         Capturing element debug description
+    t =   454.88s     Checking `Expect predicate `existsNoRetry == 1` for object "NotificationShortLookView" Any`
+    t =   454.88s         Checking existence of `"NotificationShortLookView" Any`
+    t =   455.37s         Capturing element debug description
+    t =   455.85s     Checking `Expect predicate `existsNoRetry == 1` for object "NotificationShortLookView" Any`
+    t =   455.85s         Checking existence of `"NotificationShortLookView" Any`
+    t =   456.15s         Capturing element debug description
+    t =   456.15s     Checking existence of `"NotificationShortLookView" Any`
+    t =   456.78s Collecting debug information to assist test failure triage
+    t =   456.78s     Requesting snapshot of accessibility hierarchy for app with pid 2477
+/Users/runner/work/pointpoacher-ios/pointpoacher-ios/AlertsUITests/AlertsUITests.swift:91: error: -[AlertsUITests.AlertsUITests testTapOpens] : failed - url|https://www.premierleague.com/: no alert came
+    t =   457.10s     Check for interrupting elements affecting " " Application
+    t =   457.19s     Synthesize event
+    t =   462.99s Added attachment named 'alerts-none-closed'
+    t =   462.99s Requesting snapshot of accessibility hierarchy for app with pid 2477
+    t =   464.03s Requesting snapshot of accessibility hierarchy for app with pid 2477
+    t =   464.19s Added attachment named 'alerts-none-closed-words'
+    t =   464.19s Pressing Home button
+/Users/runner/work/pointpoacher-ios/pointpoacher-ios/AlertsUITests/AlertsUITests.swift:72: error: -[AlertsUITests.AlertsUITests testTapOpens] : XCTAssertTrue failed - the page outside the app never opened
+    t =   535.24s Added attachment named 'alerts-6-tap-outside'
+    t =   535.25s Tear Down
+Test Case '-[AlertsUITests.AlertsUITests testTapOpens]' failed (535.901 seconds).
+Test Suite 'AlertsUITests' failed at 2027-01-02 09:07:35.587.
+	 Executed 2 tests, with 5 failures (0 unexpected) in 1914.007 (1914.016) seconds
+Test Suite 'AlertsUITests.xctest' failed at 2027-01-02 09:07:35.589.
+	 Executed 2 tests, with 5 failures (0 unexpected) in 1914.007 (1914.018) seconds
+Test Suite 'Selected tests' failed at 2027-01-02 09:07:35.589.
+	 Executed 2 tests, with 5 failures (0 unexpected) in 1914.007 (1914.019) seconds
+2027-01-02 09:07:36.078 xcodebuild[3675:17853] [MT] IDESchemeActionDeviceRecord: versionAndBuild = 27.2 (24B91016s), error = invalidDigitCount(91016).
+2027-01-02 09:07:36.079 xcodebuild[3675:17853] [MT] IDESchemeActionDeviceRecord: versionAndBuild = 27.2 (24B91016s), error = invalidDigitCount(91016).
+2027-01-02 09:07:36.094 xcodebuild[3675:17853] [MT] IDESchemeActionDeviceRecord: versionAndBuild = 27.2 (24B91016s), error = invalidDigitCount(91016).
+Test session results, code coverage, and logs:
+	/Users/runner/work/pointpoacher-ios/pointpoacher-ios/alerts.xcresult
+Failing tests:
+	AlertsUITests.testAlertsShow()
+	AlertsUITests.testTapOpens()
+	AlertsUITests.testTapOpens()
+	AlertsUITests.testTapOpens()
+	AlertsUITests.testTapOpens()
+** TEST EXECUTE FAILED **
+Testing started

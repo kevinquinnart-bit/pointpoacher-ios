@@ -1,4 +1,4 @@
-// Point Poacher iPhone app v1.1.1 - SelfTest.swift
+// Point Poacher iPhone app v1.1.4 - SelfTest.swift
 // Only runs when the build machine starts the app with -ppSelfTest. It walks the first steps a new user takes and writes
 // what it found to files the build machine reads back and puts in the build report:
 //   stage1.json  the app page has loaded: version, bridge present, sign-in card showing, any page errors
@@ -160,9 +160,24 @@ enum SelfTest {
     }
 
     /// Started with -ppAlertsDemo: asks the way a person is asked, then sends itself a few alerts to be seen.
+    /// v1.1.4: asked once the app is on the screen, as a person's press would: asked any earlier, iOS 27 showed no question at all.
     static func demo() {
+        if UIApplication.shared.applicationState != .active { after(1) { demo() }; return }
+        after(3) { demoAsk() }
+    }
+
+    private static func demoAsk() {
         Alerts.shared.ask { st in
+            write("tap-asked.json", jsonText(["status": st]))
             if st != "granted" { return }
+            // v1.1.4: one alert that opens something, for the test of a tap: PP_DEMO_TAP is "go|lu:1:2" or "url|https://..."
+            if let t = ProcessInfo.processInfo.environment["PP_DEMO_TAP"], let cut = t.firstIndex(of: "|") {
+                let n = UNMutableNotificationContent()
+                n.title = "TAP TEST"; n.body = String(t[t.index(after: cut)...])
+                n.userInfo = [String(t[..<cut]): n.body]
+                UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: "tap " + t, content: n, trigger: UNTimeIntervalNotificationTrigger(timeInterval: 15, repeats: false)))
+                return
+            }
             DispatchQueue.global(qos: .userInitiated).async {
                 let centre = UNUserNotificationCenter.current()
                 for (i, k) in ["price", "lineups", "goal"].enumerated() {
@@ -173,13 +188,28 @@ enum SelfTest {
         }
     }
 
+    /// v1.1.4, test builds only: what a tapped alert opened in the page. Looked at until the match is up, for a minute at most.
+    static func went(_ go: String, _ vc: AppViewController) {
+        let start = Date(), name = "tap-" + go.filter { $0.isNumber || $0.isLetter }
+        func look() {
+            let js = "(function(){ var e = document.getElementById('h2hPopup'), r = e && e.getBoundingClientRect(); return JSON.stringify({ up: !!(r && r.width > 0 && r.height > 0), text: e ? e.innerText.replace(/\\s+/g, ' ').slice(0, 300) : '', build: String(window._ppBuild || '') }); })()"
+            vc.webView.evaluateJavaScript(js) { r, _ in
+                let t = (r as? String) ?? "{}", took = Int(Date().timeIntervalSince(start))
+                if !t.contains("\"up\":true") && took < 60 { after(2) { look() }; return }
+                after(4) { snap(name + ".png"); write(name + ".json", t.replacingOccurrences(of: "{\"up\"", with: "{\"seconds\":\(took),\"up\"")) }
+            }
+        }
+        look()
+    }
+
     static func write(_ name: String, _ text: String) {
         try? text.write(to: dir.appendingPathComponent(name), atomically: true, encoding: .utf8)
     }
 
     /// A picture of the whole screen as the app draws it, saved before the stage's results so both are there together.
     static func snap(_ name: String) {
-        guard let w = UIApplication.shared.windows.first(where: { $0.isKeyWindow }) ?? UIApplication.shared.windows.first else { return }
+        let all = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap { $0.windows }
+        guard let w = all.first(where: { $0.isKeyWindow }) ?? all.first else { return }
         let img = UIGraphicsImageRenderer(bounds: w.bounds).image { _ in _ = w.drawHierarchy(in: w.bounds, afterScreenUpdates: true) }
         try? img.pngData()?.write(to: dir.appendingPathComponent(name))
     }

@@ -14,16 +14,50 @@ on:
         default: xcode-27
         type: choice
         options: [macos-26-intel, macos-26, macos-15, macos-15-intel, xcode-27]
+      app:
+        description: Build the app itself on another Mac, with that Mac's tools (the iPhone and the finger stay those of the Mac above)
+        default: the same
+        type: choice
+        options: [the same, xcode-27, macos-26]
 
 permissions:
   contents: write
 
 concurrency:
-  group: iphone-build-${{ inputs.mac || 'xcode-27' }}-${{ github.ref_name }}
+  group: iphone-build-${{ inputs.mac || 'xcode-27' }}-${{ inputs.app || 'the same' }}-${{ github.ref_name }}
   cancel-in-progress: true
 
 jobs:
+  # The app as one Mac's tools make it, tried on another Mac's iPhone: what is in TestFlight is made with one set of tools and
+  # opened on every iOS there is. Both Macs must be Apple's own kind of chip (not -intel).
+  app:
+    if: inputs.app && inputs.app != 'the same'
+    runs-on: ${{ inputs.app }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: The app on its own
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download -R yonaskolb/XcodeGen -p xcodegen.zip -D "$RUNNER_TEMP" && unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP"
+          X=$(find /Applications -maxdepth 1 -type d -name 'Xcode_27*.app' ! -name '*Candidate*' ! -name '*eta*' | sort -V | tail -1)
+          if [ -n "$X" ]; then export DEVELOPER_DIR="$X/Contents/Developer"; fi
+          xcodebuild -version | tee tools.txt
+          "$RUNNER_TEMP/xcodegen/bin/xcodegen" generate
+          xcodebuild -project PointPoacher.xcodeproj -scheme PointPoacher -configuration Debug -destination 'generic/platform=iOS Simulator' \
+            ONLY_ACTIVE_ARCH=NO ARCHS="$(uname -m)" -derivedDataPath build CODE_SIGNING_ALLOWED=NO build > build.log 2>&1 || { grep -E "error:" build.log | sort -u | head -20; exit 1; }
+          cp tools.txt build/Build/Products/Debug-iphonesimulator/ && tar -C build/Build/Products/Debug-iphonesimulator -czf app.tgz PointPoacher.app tools.txt
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: app
+          path: app.tgz
+
   build:
+    needs: app
+    if: always() && needs.app.result != 'failure' && needs.app.result != 'cancelled'
     runs-on: ${{ inputs.mac || 'xcode-27' }}
     timeout-minutes: 60
     steps:
@@ -53,6 +87,19 @@ jobs:
           grep -E "error:|warning: .*\.swift|TEST BUILD|BUILD" build.log | sort -u | head -60
           { { grep -E "error:" build.log || true; } | sort -u | head -20 | while IFS= read -r l; do echo "::error title=Build::${l#"$PWD"/}"; done; } 
           grep -q "TEST BUILD SUCCEEDED" build.log
+          mkdir -p report && xcodebuild -version | tr '\n' ' ' > report/tools.txt
+
+      - uses: actions/download-artifact@v4
+        if: needs.app.result == 'success'
+        with:
+          name: app
+
+      - name: The other Mac's app in place of this one's
+        if: needs.app.result == 'success'
+        run: |
+          P=build/Build/Products/Debug-iphonesimulator
+          rm -rf "$P/PointPoacher.app" && tar -C "$P" -xzf app.tgz && tr '\n' ' ' < "$P/tools.txt" > report/tools.txt
+          /usr/libexec/PlistBuddy -c 'Print :DTSDKName' -c 'Print :CFBundleShortVersionString' "$P/PointPoacher.app/Info.plist"
 
       - name: Start a simulated iPhone
         run: |
@@ -67,14 +114,14 @@ jobs:
                   if re.fullmatch(r"iPhone \d+( Pro)?", x["name"]):
                       k=(v,x["name"])
                       if best is None or k>best[0]: best=(k,x["udid"])
-          import sys as s2; print("iOS",".".join(map(str,best[0][0])),best[0][1],file=s2.stderr)
+          open("phone.txt","w").write(best[0][1]+", iOS "+".".join(map(str,best[0][0])))
           print(best[1])')
           echo "UDID=$UDID" >> "$GITHUB_ENV"
-          xcrun simctl list devices | grep "$UDID"
+          cat phone.txt; echo; cp phone.txt report/; xcrun simctl list devices | grep "$UDID"
           xcrun simctl boot "$UDID"
           xcrun simctl bootstatus "$UDID" -b
           xcrun simctl status_bar "$UDID" override --time 9:41 --batteryLevel 100 --cellularBars 4 || true
-          mkdir -p report frames
+          mkdir -p frames
 
       - name: Real alerts on the Home Screen
         run: |
@@ -180,6 +227,7 @@ jobs:
             echo
             echo "Built $(date -u '+%d %b %Y %H:%M UTC'): ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
             echo
+            echo "Simulated $(cat phone.txt 2>/dev/null), app made with $(cat tools.txt 2>/dev/null)"; echo
             if [ -f summary.md ]; then grep -E '^\*\*' summary.md || true; echo; grep -E '^\|' summary.md || true; echo; fi
             pic alerts-2-banner "Alerts on the Home Screen"
             pic alerts-3-opened "An alert, opened"

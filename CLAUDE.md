@@ -48,7 +48,7 @@ the server and the app page live there, and its CLAUDE.md has the rest.
   Between the two, every step has passed on iOS 26 with GW19 live. "The finger never came" is always the Mac. Nothing to look for in the app there.
   The same steps run on any machine for nothing, in Safari's engine, in seven minutes: tools/truth/play/iphone_steps.mjs in the main project (1 Jan, pwa-v5784, GW19 live: 15 of 15). Do that one first.
   Run it before any build goes to testers. The main project runs the same buttons in Safari's engine for nothing (tools/truth/play, ENGINE=webkit IPHONE=1).
-- Branches left over from try-outs, nothing on them that main lacks: try-5781, sdk27, sdk27-old, b8-on-27, probe-alerts and the report-... pages. A chat cannot delete a branch here.
+- Branches left over from try-outs, nothing on them is needed: try-5781, sdk27, sdk27-old, b8-on-27, probe-alerts and the report-... pages. A chat cannot delete a branch here.
 - Every release bumps MARKETING_VERSION / CURRENT_PROJECT_VERSION in project.yml and the header of each edited file.
 
 ## TestFlight (Kevin paid Apple on 1 Jan 2027; individual membership, renews 1 Jan 2028)

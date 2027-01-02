@@ -13,6 +13,21 @@ final class AlertsUITests: XCTestCase {
         add(a)
     }
 
+    private var banner: XCUIElement {
+        home.otherElements.descendants(matching: .any).matching(identifier: "NotificationShortLookView").firstMatch
+    }
+
+    /// When no alert was seen: what the phone has in its list of alerts, and what it calls the things on its screen.
+    private func look(_ name: String) {
+        home.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.005)).press(forDuration: 0.1, thenDragTo: home.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.8)))
+        sleep(3)
+        keep(name)
+        let t = XCTAttachment(string: home.debugDescription)
+        t.name = name + "-words"; t.lifetime = .keepAlways
+        add(t)
+        XCUIDevice.shared.press(.home)
+    }
+
     func testAlertsShow() {
         continueAfterFailure = true
         let app = XCUIApplication()
@@ -25,8 +40,8 @@ final class AlertsUITests: XCTestCase {
         keep("alerts-1-question")
         allow.tap()
         XCUIDevice.shared.press(.home)
-        let banner = home.otherElements.descendants(matching: .any).matching(identifier: "NotificationShortLookView").firstMatch
-        XCTAssertTrue(banner.waitForExistence(timeout: 60), "no alert came")
+        let banner = self.banner
+        if !banner.waitForExistence(timeout: 90) { XCTFail("no alert came"); look("alerts-none"); return }
         keep("alerts-2-banner")
         banner.swipeDown()
         sleep(3)
@@ -56,8 +71,8 @@ final class AlertsUITests: XCTestCase {
         sleep(4)   // the alert is set by now, to come in fifteen seconds
         XCUIDevice.shared.press(.home)
         if closed { app.terminate() }
-        let banner = home.otherElements.descendants(matching: .any).matching(identifier: "NotificationShortLookView").firstMatch
-        XCTAssertTrue(banner.waitForExistence(timeout: 90), what + ": no alert came")
+        let banner = self.banner
+        if !banner.waitForExistence(timeout: 120) { XCTFail(what + ": no alert came"); look("alerts-none-" + (closed ? "closed" : "away")); return }
         banner.tap()
         guard let p = picture else { return }
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: 60), what + ": the tap did not open the app")

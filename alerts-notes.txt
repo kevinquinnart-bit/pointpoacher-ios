@@ -1,0 +1,60 @@
+    t =   218.22s         Checking existence of `"NotificationShortLookView" Any`
+    t =   218.49s         Capturing element debug description
+    t =   219.22s     Checking `Expect predicate `existsNoRetry == 1` for object "NotificationShortLookView" Any`
+    t =   219.22s         Checking existence of `"NotificationShortLookView" Any`
+    t =   219.52s         Capturing element debug description
+    t =   220.25s     Checking `Expect predicate `existsNoRetry == 1` for object "NotificationShortLookView" Any`
+    t =   220.25s         Checking existence of `"NotificationShortLookView" Any`
+    t =   220.47s         Capturing element debug description
+    t =   221.22s     Checking `Expect predicate `existsNoRetry == 1` for object "NotificationShortLookView" Any`
+    t =   221.22s         Checking existence of `"NotificationShortLookView" Any`
+    t =   221.47s         Capturing element debug description
+    t =   222.21s     Checking `Expect predicate `existsNoRetry == 1` for object "NotificationShortLookView" Any`
+    t =   222.21s         Checking existence of `"NotificationShortLookView" Any`
+    t =   222.55s         Capturing element debug description
+    t =   223.19s     Checking `Expect predicate `existsNoRetry == 1` for object "NotificationShortLookView" Any`
+    t =   223.19s         Checking existence of `"NotificationShortLookView" Any`
+    t =   223.45s         Capturing element debug description
+    t =   224.18s     Checking `Expect predicate `existsNoRetry == 1` for object "NotificationShortLookView" Any`
+    t =   224.18s         Checking existence of `"NotificationShortLookView" Any`
+    t =   224.47s         Capturing element debug description
+    t =   224.47s     Checking existence of `"NotificationShortLookView" Any`
+    t =   224.72s Collecting debug information to assist test failure triage
+    t =   224.72s     Requesting snapshot of accessibility hierarchy for app with pid 2437
+    t =   284.88s App animations complete notification not received, will attempt to continue.
+    t =   285.00s     Check for interrupting elements affecting " " Application
+    t =   285.02s         Wait for com.pointpoacher.app to idle
+    t =   285.79s     Synthesize event
+    t =   347.63s App animations complete notification not received, will attempt to continue.
+    t =   351.08s Added attachment named 'alerts-none'
+    t =   351.10s Requesting snapshot of accessibility hierarchy for app with pid 2437
+    t =   352.24s Requesting snapshot of accessibility hierarchy for app with pid 2437
+    t =   352.42s Added attachment named 'alerts-none-words'
+    t =   352.42s Pressing Home button
+/Users/runner/work/pointpoacher-ios/pointpoacher-ios/AlertsUITests/AlertsUITests.swift:53: error: -[AlertsUITests.AlertsUITests testAlertsShow] : failed - no alert came
+    t =   358.22s Tear Down
+Test Case '-[AlertsUITests.AlertsUITests testAlertsShow]' failed (358.569 seconds).
+Test Case '-[AlertsUITests.AlertsUITests testTapOpens]' started.
+    t =     0.00s Start Test at 2027-01-02 10:11:51.884
+    t =     0.04s Set Up
+/Users/runner/work/pointpoacher-ios/pointpoacher-ios/AlertsUITests/AlertsUITests.swift:64: -[AlertsUITests.AlertsUITests testTapOpens] : Test skipped - no alerts on this phone yet
+    t =     0.09s Tear Down
+Test Case '-[AlertsUITests.AlertsUITests testTapOpens]' skipped (0.226 seconds).
+Test Suite 'AlertsUITests' failed at 2027-01-02 10:11:52.110.
+	 Executed 2 tests, with 1 test skipped and 1 failure (0 unexpected) in 358.794 (358.837) seconds
+Test Suite 'AlertsUITests.xctest' failed at 2027-01-02 10:11:52.112.
+	 Executed 2 tests, with 1 test skipped and 1 failure (0 unexpected) in 358.794 (358.839) seconds
+Test Suite 'Selected tests' failed at 2027-01-02 10:11:52.113.
+	 Executed 2 tests, with 1 test skipped and 1 failure (0 unexpected) in 358.794 (358.840) seconds
+2027-01-02 10:11:52.309 xcodebuild[16968:286244] [MT] IDESchemeActionDeviceRecord: versionAndBuild = 27.2 (24B91016s), error = invalidDigitCount(91016).
+2027-01-02 10:11:52.310 xcodebuild[16968:286244] [MT] IDESchemeActionDeviceRecord: versionAndBuild = 27.2 (24B91016s), error = invalidDigitCount(91016).
+2027-01-02 10:11:52.314 xcodebuild[16968:286244] [MT] IDESchemeActionDeviceRecord: versionAndBuild = 27.2 (24B91016s), error = invalidDigitCount(91016).
+2027-01-02 10:11:52.834 xcodebuild[16968:286244] [MT] IDESchemeActionDeviceRecord: versionAndBuild = 27.2 (24B91016s), error = invalidDigitCount(91016).
+2027-01-02 10:11:52.834 xcodebuild[16968:286244] [MT] IDESchemeActionDeviceRecord: versionAndBuild = 27.2 (24B91016s), error = invalidDigitCount(91016).
+2027-01-02 10:11:52.837 xcodebuild[16968:286244] [MT] IDESchemeActionDeviceRecord: versionAndBuild = 27.2 (24B91016s), error = invalidDigitCount(91016).
+Test session results, code coverage, and logs:
+	/Users/runner/work/pointpoacher-ios/pointpoacher-ios/alerts.xcresult
+Failing tests:
+	AlertsUITests.testAlertsShow()
+** TEST EXECUTE FAILED **
+Testing started

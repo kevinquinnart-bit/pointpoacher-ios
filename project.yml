@@ -75,6 +75,24 @@ targets:
         NSExtension:
           NSExtensionPointIdentifier: com.apple.usernotifications.service
           NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).NotificationService
+  Mini:
+    type: application
+    platform: iOS
+    sources: [Mini]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.pointpoacher.mini
+        INFOPLIST_FILE: Mini/Info.plist
+    info:
+      path: Mini/Info.plist
+      properties:
+        UILaunchScreen: {}
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+          UISceneConfigurations:
+            UIWindowSceneSessionRoleApplication:
+              - UISceneConfigurationName: Mini
+                UISceneDelegateClassName: $(PRODUCT_MODULE_NAME).SceneDelegate
   AlertsUITests:
     type: bundle.ui-testing
     platform: iOS
@@ -93,6 +111,7 @@ schemes:
     build:
       targets:
         PointPoacher: all
+        Mini: all
         AlertsUITests: [test]
     test:
       targets: [AlertsUITests]

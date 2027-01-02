@@ -1,4 +1,4 @@
-# Point Poacher iPhone app - every kind of send, pressed by a finger on a simulated iPhone (workflow v5, 1 Jan 2027).
+# Point Poacher iPhone app - every kind of send, pressed by a finger on a simulated iPhone (workflow v6, 2 Jan 2027).
 # The live app page, the app's own frame, and a pretend FPL inside the page (SendTests/): nobody signs in, nothing reaches FPL
 # and nothing is kept on Point Poacher's server. By hand only. Free: this project is public.
 # The result, with pictures: https://github.com/kevinquinnart-bit/pointpoacher-ios/blob/report-sends/README.md
@@ -11,7 +11,7 @@ on:
         description: Which of GitHub's Macs to run on
         default: macos-26
         type: choice
-        options: [macos-26-intel, macos-26, macos-15, macos-15-intel]
+        options: [macos-26-intel, macos-26, macos-15, macos-15-intel, xcode-27]
       tag:
         description: A word to tell runs started together apart (the page of each is the branch report-sends-WORD)
         default: ''
@@ -39,6 +39,9 @@ jobs:
         run: |
           gh release download -R yonaskolb/XcodeGen -p xcodegen.zip -D "$RUNNER_TEMP" && unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP" &&
             echo "$RUNNER_TEMP/xcodegen/bin" >> "$GITHUB_PATH" || brew install xcodegen
+          # Apple's newest finished tools on a Mac that has iOS 27 (the image keeps several, a release candidate among them)
+          X=$(find /Applications -maxdepth 1 -type d -name 'Xcode_27*.app' ! -name '*Candidate*' ! -name '*eta*' | sort -V | tail -1)
+          if [ -n "$X" ]; then echo "DEVELOPER_DIR=$X/Contents/Developer" >> "$GITHUB_ENV"; export DEVELOPER_DIR="$X/Contents/Developer"; fi
           xcodebuild -version
 
       - name: Build

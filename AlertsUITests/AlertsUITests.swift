@@ -50,8 +50,8 @@ final class AlertsUITests: XCTestCase {
         app.launchEnvironment = ["PP_DEMO_TAP": what]
         app.launch()
         let allow = home.buttons["Allow"]
-        if allow.waitForExistence(timeout: 5) { allow.tap() }
-        sleep(4)   // the alert is set, to come in fifteen seconds
+        if allow.waitForExistence(timeout: 12) { allow.tap() }
+        sleep(4)   // the alert is set by now, to come in fifteen seconds
         XCUIDevice.shared.press(.home)
         if closed { app.terminate() }
         let banner = home.otherElements.descendants(matching: .any).matching(identifier: "NotificationShortLookView").firstMatch

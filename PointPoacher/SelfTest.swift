@@ -176,7 +176,7 @@ enum SelfTest {
                 let n = UNMutableNotificationContent()
                 n.title = "TAP TEST"; n.body = String(t[t.index(after: cut)...])
                 n.userInfo = [String(t[..<cut]): n.body]
-                UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: "tap " + t, content: n, trigger: UNTimeIntervalNotificationTrigger(timeInterval: 15, repeats: false)))
+                UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: "tap " + t, content: n, trigger: UNTimeIntervalNotificationTrigger(timeInterval: 25, repeats: false)))
                 return
             }
             DispatchQueue.global(qos: .userInitiated).async {

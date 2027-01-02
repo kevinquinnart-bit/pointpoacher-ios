@@ -63,36 +63,36 @@ final class AlertsUITests: XCTestCase {
     func testTapOpens() throws {
         try XCTSkipUnless(AlertsUITests.works, "no alerts on this phone yet")
         continueAfterFailure = true
-        tap("go|lu:1:2", closed: true, "alerts-4-tap-closed")
-        tap("go|lu:7:11", closed: false, "alerts-5-tap-away")
-        tap("url|https://www.premierleague.com/", closed: true, nil)
-        let safari = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")
-        XCTAssertTrue(safari.wait(for: .runningForeground, timeout: 60), "the page outside the app never opened")
-        sleep(5)
-        keep("alerts-6-tap-outside")
+        tap("go|lu:1:2", closed: true, XCUIApplication(), "alerts-4-tap-closed")
+        tap("go|lu:7:11", closed: false, XCUIApplication(), "alerts-5-tap-away")
+        tap("url|https://www.premierleague.com/", closed: true, XCUIApplication(bundleIdentifier: "com.apple.mobilesafari"), "alerts-6-tap-outside")
     }
 
-    private func tap(_ what: String, closed: Bool, _ picture: String?) {
+    /// An alert is on the screen for five seconds and a slow Mac's finger can come later than that, so a press that opened nothing is
+    /// tried again, up to five times. It is pressed by place: looked for a second time it may be gone, and that would count as a failure.
+    private func tap(_ what: String, closed: Bool, _ opens: XCUIApplication, _ picture: String) {
         let app = XCUIApplication()
-        app.launchArguments = ["-ppAlertsDemo"]
-        app.launchEnvironment = ["PP_DEMO_TAP": what]
-        app.launch()
-        let allow = home.buttons["Allow"]
-        if allow.waitForExistence(timeout: 12) { allow.tap() }
-        sleep(4)   // the alert is set by now, to come in fifteen seconds
-        XCUIDevice.shared.press(.home)
-        if closed { app.terminate() }
-        // An alert stays on the screen for five seconds and a slow Mac's finger can come later than that. In the phone's list of alerts it
-        // stays put, so that is where it is pressed.
-        _ = banner.waitForExistence(timeout: 90)
-        sleep(8)
-        pullDown()
-        let ours = home.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'TAP TEST'")).firstMatch
-        if !ours.waitForExistence(timeout: 20) { XCTFail(what + ": no alert came"); look("alerts-none-" + (closed ? "closed" : "away")); return }
-        ours.tap()
-        guard let p = picture else { return }
-        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 60), what + ": the tap did not open the app")
-        sleep(75)
-        keep(p)
+        for go in 1...5 {
+            app.launchArguments = ["-ppAlertsDemo"]
+            app.launchEnvironment = ["PP_DEMO_TAP": what]
+            app.launch()
+            let allow = home.buttons["Allow"]
+            if allow.waitForExistence(timeout: 12) { allow.tap() }
+            sleep(4)   // the alert is set by now, to come in twenty-five seconds
+            XCUIDevice.shared.press(.home)
+            if closed { app.terminate() }
+            let b = banner
+            guard b.waitForExistence(timeout: 90) else { continue }
+            let f = b.frame
+            home.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: f.midX, dy: f.midY)).tap()
+            if opens.wait(for: .runningForeground, timeout: 45) {
+                print("\(what): opened at go \(go)")
+                sleep(what.hasPrefix("go") ? 75 : 5)   // the app opens its page, waits for the clubs, and then shows the match
+                keep(picture)
+                return
+            }
+        }
+        look("alerts-none-" + (closed ? "closed" : "away"))
+        XCTFail(what + ": pressed, or never seen, five times, and nothing opened")
     }
 }

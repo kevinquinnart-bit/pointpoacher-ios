@@ -160,7 +160,7 @@ enum SelfTest {
     }
 
     /// Started with -ppAlertsDemo: asks the way a person is asked, then sends itself a few alerts to be seen.
-    /// v1.1.4: asked once the app is on the screen, as a person's press would: asked any earlier, iOS 27 showed no question at all.
+    /// v1.1.4: asked once the app is on the screen, as a person's press would.
     static func demo() {
         if UIApplication.shared.applicationState != .active { after(1) { demo() }; return }
         after(3) { demoAsk() }

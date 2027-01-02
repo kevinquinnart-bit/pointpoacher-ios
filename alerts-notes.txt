@@ -1,0 +1,60 @@
+    t =   288.55s         Checking existence of `"Allow" Button`
+    t =   288.59s         Capturing element debug description
+    t =   289.49s     Checking `Expect predicate `existsNoRetry == 1` for object "Allow" Button`
+    t =   289.49s         Checking existence of `"Allow" Button`
+    t =   289.52s         Capturing element debug description
+    t =   289.52s     Checking existence of `"Allow" Button`
+    t =   289.55s Collecting debug information to assist test failure triage
+    t =   289.55s     Requesting snapshot of accessibility hierarchy for app with pid 2411
+    t =   293.63s Pressing Home button
+    t =   294.48s Terminate com.pointpoacher.app:23034
+    t =   295.50s Waiting 90.0s for "NotificationShortLookView" Any to exist
+    t =   296.55s     Checking `Expect predicate `existsNoRetry == 1` for object "NotificationShortLookView" Any`
+    t =   296.55s         Checking existence of `"NotificationShortLookView" Any`
+    t =   297.01s         Capturing element debug description
+    t =   297.53s     Checking `Expect predicate `existsNoRetry == 1` for object "NotificationShortLookView" Any`
+    t =   297.53s         Checking existence of `"NotificationShortLookView" Any`
+    t =   297.86s         Capturing element debug description
+    t =   298.50s     Checking `Expect predicate `existsNoRetry == 1` for object "NotificationShortLookView" Any`
+    t =   298.50s         Checking existence of `"NotificationShortLookView" Any`
+    t =   298.74s         Capturing element debug description
+    t =   299.56s     Checking `Expect predicate `existsNoRetry == 1` for object "NotificationShortLookView" Any`
+    t =   299.57s         Checking existence of `"NotificationShortLookView" Any`
+    t =   299.90s         Capturing element debug description
+    t =   300.53s     Checking `Expect predicate `existsNoRetry == 1` for object "NotificationShortLookView" Any`
+    t =   300.53s         Checking existence of `"NotificationShortLookView" Any`
+    t =   300.79s         Capturing element debug description
+    t =   301.53s     Checking `Expect predicate `existsNoRetry == 1` for object "NotificationShortLookView" Any`
+    t =   301.53s         Checking existence of `"NotificationShortLookView" Any`
+    t =   301.71s         Capturing element debug description
+    t =   302.53s     Checking `Expect predicate `existsNoRetry == 1` for object "NotificationShortLookView" Any`
+    t =   302.53s         Checking existence of `"NotificationShortLookView" Any`
+    t =   302.80s         Capturing element debug description
+    t =   303.51s     Checking `Expect predicate `existsNoRetry == 1` for object "NotificationShortLookView" Any`
+    t =   303.51s         Checking existence of `"NotificationShortLookView" Any`
+    t =   303.71s         Capturing element debug description
+    t =   304.53s     Checking `Expect predicate `existsNoRetry == 1` for object "NotificationShortLookView" Any`
+    t =   304.53s         Checking existence of `"NotificationShortLookView" Any`
+    t =   304.71s         Capturing element debug description
+    t =   305.55s     Checking `Expect predicate `existsNoRetry == 1` for object "NotificationShortLookView" Any`
+    t =   305.55s         Checking existence of `"NotificationShortLookView" Any`
+    t =   305.82s         Capturing element debug description
+    t =   306.57s     Checking `Expect predicate `existsNoRetry == 1` for object "NotificationShortLookView" Any`
+    t =   306.57s         Checking existence of `"NotificationShortLookView" Any`
+    t =   306.76s Find the "NotificationShortLookView" Any
+    t =   307.57s     Check for interrupting elements affecting " " Application
+    t =   307.62s     Synthesize event
+url|https://www.premierleague.com/: opened at go 1
+    t =   316.29s Added attachment named 'alerts-6-tap-outside'
+    t =   316.29s Tear Down
+Test Case '-[AlertsUITests.AlertsUITests testTapOpens]' passed (316.645 seconds).
+Test Suite 'AlertsUITests' passed at 2027-01-02 11:41:49.723.
+	 Executed 2 tests, with 0 failures (0 unexpected) in 356.727 (356.732) seconds
+Test Suite 'AlertsUITests.xctest' passed at 2027-01-02 11:41:49.724.
+	 Executed 2 tests, with 0 failures (0 unexpected) in 356.727 (356.734) seconds
+Test Suite 'Selected tests' passed at 2027-01-02 11:41:49.725.
+	 Executed 2 tests, with 0 failures (0 unexpected) in 356.727 (356.736) seconds
+Test session results, code coverage, and logs:
+	/Users/runner/work/pointpoacher-ios/pointpoacher-ios/alerts.xcresult
+** TEST EXECUTE SUCCEEDED **
+Testing started

@@ -15,6 +15,9 @@ on:
       ios:
         description: Which iOS, such as 18 or 26.1 (empty = the newest that Mac has)
         default: ''
+      phone:
+        description: Which iPhone, by its whole name, such as iPhone Duo (empty = the newest numbered one)
+        default: ''
       app:
         description: Build the app itself on another Mac, with that Mac's tools (the iPhone and the finger stay those of the Mac above)
         default: the same
@@ -110,9 +113,10 @@ jobs:
       - name: Start a simulated iPhone
         env:
           IOS: ${{ inputs.ios }}
+          PHONE: ${{ inputs.phone }}
         run: |
           xcrun simctl list runtimes | grep iOS || true
-          UDID=$(xcrun simctl list devices available -j | IOS="$IOS" python3 -c '
+          UDID=$(xcrun simctl list devices available -j | IOS="$IOS" PHONE="$PHONE" python3 -c '
           import json,os,sys,re
           want=os.environ["IOS"].split(".") if os.environ["IOS"] else []
           d=json.load(sys.stdin)["devices"]
@@ -122,7 +126,7 @@ jobs:
               v=tuple(int(x) for x in re.findall(r"\d+", rt.split("iOS")[-1])[:2])
               if [str(x) for x in v][:len(want)] != want: continue
               for x in devs:
-                  if re.fullmatch(r"iPhone \d+( Pro)?", x["name"]):
+                  if x["name"]==os.environ["PHONE"] or not os.environ["PHONE"] and re.fullmatch(r"iPhone \d+( Pro)?", x["name"]):
                       k=(v,x["name"])
                       if best is None or k>best[0]: best=(k,x["udid"])
           open("phone.txt","w").write(best[0][1]+", iOS "+".".join(map(str,best[0][0])))

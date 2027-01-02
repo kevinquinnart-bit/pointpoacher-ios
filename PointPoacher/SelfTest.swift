@@ -1,4 +1,4 @@
-// Point Poacher iPhone app v1.1.4 - SelfTest.swift
+// Point Poacher iPhone app v1.1.5 - SelfTest.swift
 // Only runs when the build machine starts the app with -ppSelfTest. It walks the first steps a new user takes and writes
 // what it found to files the build machine reads back and puts in the build report:
 //   stage1.json  the app page has loaded: version, bridge present, sign-in card showing, any page errors
@@ -172,6 +172,7 @@ enum SelfTest {
             if st != "granted" { return }
             // v1.1.4: one alert that opens something, for the test of a tap: PP_DEMO_TAP is "go|lu:1:2" or "url|https://..."
             if let t = ProcessInfo.processInfo.environment["PP_DEMO_TAP"], let cut = t.firstIndex(of: "|") {
+                UNUserNotificationCenter.current().removeAllDeliveredNotifications()   // a list with this one alert in it
                 let n = UNMutableNotificationContent()
                 n.title = "TAP TEST"; n.body = String(t[t.index(after: cut)...])
                 n.userInfo = [String(t[..<cut]): n.body]

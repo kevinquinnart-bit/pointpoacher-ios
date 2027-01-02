@@ -82,13 +82,14 @@ final class AlertsUITests: XCTestCase {
         sleep(4)   // the alert is set by now, to come in fifteen seconds
         XCUIDevice.shared.press(.home)
         if closed { app.terminate() }
-        let banner = self.banner
-        if !banner.waitForExistence(timeout: 90) {
-            // A slow Mac can take longer to close the app than the alert stays on the screen: then it is in the phone's list of alerts.
-            pullDown()
-            if !banner.waitForExistence(timeout: 10) { XCTFail(what + ": no alert came"); look("alerts-none-" + (closed ? "closed" : "away")); return }
-        }
-        banner.tap()
+        // An alert stays on the screen for five seconds and a slow Mac's finger can come later than that. In the phone's list of alerts it
+        // stays put, so that is where it is pressed.
+        _ = banner.waitForExistence(timeout: 90)
+        sleep(8)
+        pullDown()
+        let ours = home.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'TAP TEST'")).firstMatch
+        if !ours.waitForExistence(timeout: 20) { XCTFail(what + ": no alert came"); look("alerts-none-" + (closed ? "closed" : "away")); return }
+        ours.tap()
         guard let p = picture else { return }
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: 60), what + ": the tap did not open the app")
         sleep(75)

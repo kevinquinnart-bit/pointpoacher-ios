@@ -24,10 +24,13 @@ the server and the app page live there, and its CLAUDE.md has the rest.
   picture of each stage, shows real alerts on the Home Screen (AlertsUITests) and fails if a check fails
   (.github/check_selftest.py). The report, with every picture:
   https://github.com/kevinquinnart-bit/pointpoacher-ios/blob/report/README.md
-- 1.1.4, made with Xcode 27.2 (2 Jan 2027, pwa-v5785). Send test 15 of 15 on iOS 27.2, 26.5, 26.2 and 18.6. Start-up, a real sign-in and alerts: all right on iOS 27.2, 26.5 and 18.6, and a tapped alert opens its match with the app closed
-  and with it put away, and a page outside the app opens in Safari. What was in TestFlight that morning (1.1.3, made with Xcode 26) also passed the send test on iOS 27.2, 15 of 15.
-- A simulated iPhone only just started on iOS 27 needs up to fifteen minutes before its alerts work at all: the question comes minutes late and the first alerts are refused ("Source is not authorized"). A tiny app that did nothing but ask
-  showed the same (2 Jan). After that they come at once. So the alert test waits ten minutes for the question and has ten goes at the first alert; a miss there on a slow Mac is the Mac.
+- 1.1.5 (2 Jan 2027): clear of the strip down the right of the folding iPhone (iPhone Duo, closed), where its clock and battery are; an app made with the new tools is drawn under it. Every screen's sides go by the safe area now.
+  Opened out it has not been looked at: nothing on these Macs can unfold it.
+- Where 1.1.5 stands, made with Xcode 27.2 (2 Jan 2027, pwa-v5785): start-up, a real sign-in, alerts, and a tapped alert opening its match (app closed, and put away) or a page in Safari: 16 of 16 on iOS 27.2, 26.5 and 18.6. Send test:
+  15 of 15 on iOS 27.2 and 18.6 (1.1.4, the same but for the sides of the screen: 26.5 and 26.2). Build 8 (1.1.3, made with Xcode 26) passed the send test on iOS 27.2 too.
+- AN APP PUT ON A SIMULATED IPHONE BEFORE THAT IPHONE'S ALERT SERVICE IS UP (some minutes after it starts, on iOS 27) never gets an alert, however long one waits: the question comes late and every alert is refused ("Source is not
+  authorized", "local client does not exist" in the phone's log; a tiny app that did nothing but ask showed the same, 2 Jan). Taken off and put on again later it works at once, so build.yml does that, up to five times, and prints each go (iOS 27.2, 2 Jan: go 1 no alert, go 2 everything).
+  Nothing to look for in the app there, and nothing a real iPhone does: its service is up long before anybody installs anything.
 - Send test (1 Jan 2027, .github/workflows/sends.yml, by hand: gh api -X POST repos/kevinquinnart-bit/pointpoacher-ios/actions/workflows/
   sends.yml/dispatches -f ref=main): a finger presses every button that sends something (captain, substitution, transfer, chip on and off,
   Approve the plan), with the app put away in the middle, a save refused, an answer lost, and the app closed and opened. SendTests/
@@ -45,15 +48,18 @@ the server and the app page live there, and its CLAUDE.md has the rest.
   Between the two, every step has passed on iOS 26 with GW19 live. "The finger never came" is always the Mac. Nothing to look for in the app there.
   The same steps run on any machine for nothing, in Safari's engine, in seven minutes: tools/truth/play/iphone_steps.mjs in the main project (1 Jan, pwa-v5784, GW19 live: 15 of 15). Do that one first.
   Run it before any build goes to testers. The main project runs the same buttons in Safari's engine for nothing (tools/truth/play, ENGINE=webkit IPHONE=1).
+- Branches left over from try-outs, nothing on them that main lacks: try-5781, sdk27, sdk27-old, b8-on-27, probe-alerts and the report-... pages. A chat cannot delete a branch here.
 - Every release bumps MARKETING_VERSION / CURRENT_PROJECT_VERSION in project.yml and the header of each edited file.
 
 ## TestFlight (Kevin paid Apple on 1 Jan 2027; individual membership, renews 1 Jan 2028)
 - One secret in this project, APPLE_KEY: an App Store Connect team key with the Admin role, as one line. Kevin made the line on his phone with his key page
   (https://claude.ai/artifact/FePZnvaKskHHahs7FrYdo5, private to him) and pasted it into GitHub himself. Never ask for it in a chat. Its parts and every question to Apple are in .github/asc.py. Chats cannot read or set secrets.
-- It opens the real app (Release, no test parts) on a simulated iPhone before it sends, and sends nothing if the first screen is not right (since v7, 2 Jan).
+- It opens the real app (Release, no test parts) on a simulated iPhone before it sends, and sends nothing if the first screen is not right (since v7, 2 Jan). Apple's sending tool in Xcode 27 can write an ERROR line of its own in the middle
+  of a good upload: go by UPLOAD SUCCEEDED (v8). what=give with number=N finishes a build Apple already has.
 - .github/workflows/testflight.yml, by hand: gh api -X POST repos/kevinquinnart-bit/pointpoacher-ios/actions/workflows/testflight.yml/dispatches -f ref=main -f 'inputs[what]=check' (is the key good; makes the two
   bundle IDs), what=try (the real-iPhone build, no key, sends nothing), what=sign (the same, signed), what=send (signs, sends, waits for Apple, gives it to Kevin). The build number is the workflow's own run number.
-- FIRST BUILD IN TESTFLIGHT: app 1.1.3, build 8, 1 Jan 2027 18:44, ready for the internal group "Kevin" with him in it. Not yet installed on a real iPhone; no real save made from it yet.
+- IN TESTFLIGHT for the internal group "Kevin", with him in it: app 1.1.5, build 14 (2 Jan 2027, 10:43), the one to use. Before it 1.1.4, build 11 (2 Jan) and 1.1.3, build 8 (1 Jan). Each works for 90 days: build 14 until 2 April 2027, so a
+  new one goes up before then. As far as the chat knows (2 Jan) none has been put on a real iPhone yet and no real save made from one.
 - The build is unsigned and signed afterwards: a team with no iPhone registered cannot have the development profile that signing while building asks for. Xcode's own sign-in to Apple refuses a good team key ("Authentication failed";
   other developers report it too), so asc.py asks Apple for the certificate (good to 1 Jan 2028, its private key worked out from APPLE_KEY) and the two profiles, and altool sends the app. what=sign tries all of it and sends nothing.
 - The folder shared by the app and its alerts part (app group) is left out: it needs forms at Apple, and the alerts fetch their own badges and shirts without it.

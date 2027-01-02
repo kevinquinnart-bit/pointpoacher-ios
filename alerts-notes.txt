@@ -1,0 +1,60 @@
+    t =    63.47s         Checking existence of `"Allow" Button`
+    t =    63.53s         Capturing element debug description
+    t =    64.49s     Checking `Expect predicate `existsNoRetry == 1` for object "Allow" Button`
+    t =    64.49s         Checking existence of `"Allow" Button`
+    t =    64.55s         Capturing element debug description
+    t =    65.49s     Checking `Expect predicate `existsNoRetry == 1` for object "Allow" Button`
+    t =    65.49s         Checking existence of `"Allow" Button`
+    t =    65.57s         Capturing element debug description
+    t =    66.46s     Checking `Expect predicate `existsNoRetry == 1` for object "Allow" Button`
+    t =    66.46s         Checking existence of `"Allow" Button`
+    t =    66.51s         Capturing element debug description
+    t =    67.46s     Checking `Expect predicate `existsNoRetry == 1` for object "Allow" Button`
+    t =    67.46s         Checking existence of `"Allow" Button`
+    t =    67.53s         Capturing element debug description
+    t =    68.49s     Checking `Expect predicate `existsNoRetry == 1` for object "Allow" Button`
+    t =    68.49s         Checking existence of `"Allow" Button`
+    t =    68.55s         Capturing element debug description
+    t =    69.51s     Checking `Expect predicate `existsNoRetry == 1` for object "Allow" Button`
+    t =    69.51s         Checking existence of `"Allow" Button`
+    t =    69.56s         Capturing element debug description
+    t =    70.50s     Checking `Expect predicate `existsNoRetry == 1` for object "Allow" Button`
+    t =    70.50s         Checking existence of `"Allow" Button`
+    t =    70.55s         Capturing element debug description
+    t =    71.51s     Checking `Expect predicate `existsNoRetry == 1` for object "Allow" Button`
+    t =    71.51s         Checking existence of `"Allow" Button`
+    t =    71.55s         Capturing element debug description
+    t =    72.45s     Checking `Expect predicate `existsNoRetry == 1` for object "Allow" Button`
+    t =    72.45s         Checking existence of `"Allow" Button`
+    t =    72.50s         Capturing element debug description
+    t =    72.50s     Checking existence of `"Allow" Button`
+    t =    72.55s Collecting debug information to assist test failure triage
+    t =    72.57s     Requesting snapshot of accessibility hierarchy for app with pid 2301
+/Users/runner/work/pointpoacher-ios/pointpoacher-ios/AlertsUITests/AlertsUITests.swift:22: error: -[AlertsUITests.AlertsUITests testAlertsShow] : XCTAssertTrue failed - the iPhone never asked about notifications
+    t =    73.85s Added attachment named 'alerts-1-question'
+    t =    73.86s Tap "Allow" Button
+    t =    73.87s     Find the "Allow" Button
+    t =    74.91s         Find the "Allow" Button (retry 1)
+    t =    75.98s         Find the "Allow" Button (retry 2)
+    t =    76.03s Requesting snapshot of accessibility hierarchy for app with pid 2301
+/Users/runner/work/pointpoacher-ios/pointpoacher-ios/AlertsUITests/AlertsUITests.swift:24: error: -[AlertsUITests.AlertsUITests testAlertsShow] : Failed to tap "Allow" Button: No matches found for Descendants matching type Button from input {(
+    Application, pid: 2301, label: ' '
+)}
+    t =    76.19s Tear Down
+    t =    76.43s Checking for reports corresponding to termination of 1 app(s).
+<unknown>:0: error: -[AlertsUITests.AlertsUITests testAlertsShow] : com.pointpoacher.app crashed
+Test Case '-[AlertsUITests.AlertsUITests testAlertsShow]' failed (211.807 seconds).
+Test Suite 'AlertsUITests' failed at 2027-01-02 05:57:16.611.
+	 Executed 1 test, with 3 failures (0 unexpected) in 211.807 (211.841) seconds
+Test Suite 'AlertsUITests.xctest' failed at 2027-01-02 05:57:16.618.
+	 Executed 1 test, with 3 failures (0 unexpected) in 211.807 (211.849) seconds
+Test Suite 'Selected tests' failed at 2027-01-02 05:57:16.619.
+	 Executed 1 test, with 3 failures (0 unexpected) in 211.807 (211.851) seconds
+Test session results, code coverage, and logs:
+	/Users/runner/work/pointpoacher-ios/pointpoacher-ios/alerts.xcresult
+Failing tests:
+	AlertsUITests.testAlertsShow()
+	AlertsUITests.testAlertsShow()
+	AlertsUITests.testAlertsShow()
+** TEST EXECUTE FAILED **
+Testing started

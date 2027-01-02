@@ -1,0 +1,10 @@
+    |                                                                                                             `- warning: 'windows' was deprecated in iOS 15.0: Use UIWindowScene.windows on a relevant window scene instead [#DeprecatedDeclaration]
+    |                                            `- warning: 'windows' was deprecated in iOS 15.0: Use UIWindowScene.windows on a relevant window scene instead [#DeprecatedDeclaration]
+/Users/runner/work/pointpoacher-ios/pointpoacher-ios/PointPoacher.xcodeproj: AlertsUITests: ld: warning: building for iOS-simulator-15.0, but linking with dylib '@rpath/libXCTestSwiftSupport.dylib' which was built for newer version 17.0
+/Users/runner/work/pointpoacher-ios/pointpoacher-ios/PointPoacher.xcodeproj: AlertsUITests: ld: warning: building for iOS-simulator-15.0, but linking with dylib '@rpath/XCTest.framework/XCTest' which was built for newer version 17.0
+/Users/runner/work/pointpoacher-ios/pointpoacher-ios/PointPoacher.xcodeproj: AlertsUITests: ld: warning: building for iOS-simulator-15.0, but linking with dylib '@rpath/XCUIAutomation.framework/XCUIAutomation' which was built for newer version 17.0
+/Users/runner/work/pointpoacher-ios/pointpoacher-ios/PointPoacher/SelfTest.swift:182:109: warning: 'windows' was deprecated in iOS 15.0: Use UIWindowScene.windows on a relevant window scene instead [#DeprecatedDeclaration]
+/Users/runner/work/pointpoacher-ios/pointpoacher-ios/PointPoacher/SelfTest.swift:182:44: warning: 'windows' was deprecated in iOS 15.0: Use UIWindowScene.windows on a relevant window scene instead [#DeprecatedDeclaration]
+2027-01-02 05:47:51.570 appintentsmetadataprocessor[2002:9509] warning: Metadata extraction skipped, no AppIntents.framework dependency found
+2027-01-02 05:48:01.718 appintentsmetadataprocessor[2152:10070] warning: Metadata extraction skipped, no AppIntents.framework dependency found
+2027-01-02 05:48:03.550 appintentsmetadataprocessor[2234:10274] warning: Metadata extraction skipped, no AppIntents.framework dependency found

@@ -1,4 +1,4 @@
-# Point Poacher iPhone app - signed and sent to TestFlight (workflow v8, 2 Jan 2027, app 1.1.4). By hand only, never on a push.
+# Point Poacher iPhone app - signed and sent to TestFlight (workflow v8, 2 Jan 2027, app 1.1.5). By hand only, never on a push.
 #   what=check  asks Apple whether the key works, makes the two bundle IDs if they are not there, lists the builds (a minute, no Mac)
 #   what=try    builds the app for a real iPhone as TestFlight would get it, without the key, and sends nothing
 #   what=sign   the same, and signs it with Apple's certificate, and sends nothing (works before the app is in App Store Connect)

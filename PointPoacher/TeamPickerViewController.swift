@@ -1,4 +1,4 @@
-// Point Poacher iPhone app v1.1.0 - TeamPickerViewController.swift
+// Point Poacher iPhone app v1.1.5 - TeamPickerViewController.swift
 // Picking a first team on the FPL site, for an account that has none yet (Android startFplTeamPickerWebView). The site opens
 // signed in, with the advisor's picks along the top to copy from. Done appears once FPL says the account has a team.
 import UIKit
@@ -62,7 +62,7 @@ final class TeamPickerViewController: UIViewController, WKNavigationDelegate {
         view.addSubview(all)
         NSLayoutConstraint.activate([
             all.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor), all.bottomAnchor.constraint(equalTo: view.bottomAnchor),
-            all.leadingAnchor.constraint(equalTo: view.leadingAnchor), all.trailingAnchor.constraint(equalTo: view.trailingAnchor)
+            all.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor), all.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor)   // v1.1.5
         ])
         wv.load(URLRequest(url: URL(string: "https://fantasy.premierleague.com/squad-selection")!))
     }

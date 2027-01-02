@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""asc.py v3 (1 Jan 2027) - what the TestFlight workflow asks Apple, with the App Store Connect key in the secret APPLE_KEY.
+"""asc.py v4 (2 Jan 2027) - what the TestFlight workflow asks Apple, with the App Store Connect key in the secret APPLE_KEY.
 
 APPLE_KEY is one line, made by Kevin's key page: PP1.<key id>.<issuer id>.<the .p8 text without its first and last line>
   asc.py unpack FOLDER   write FOLDER/AuthKey_<id>.p8 and put KEY_ID, ISSUER and KEY_FILE in $GITHUB_ENV

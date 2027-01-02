@@ -1,4 +1,4 @@
-// Point Poacher iPhone app v1.1.0 - SignInViewController.swift
+// Point Poacher iPhone app v1.1.5 - SignInViewController.swift
 // The Premier League's own sign-in (or create-an-account) page, full screen, with a Back bar on top - the iPhone copy of
 // the Android app's sign-in screen (MainActivity.kt beginRegistrationAuth). It starts clean every time (no cookies from
 // an earlier sign-in), so it can never quietly sign in as the account used before. When the Premier League hands back
@@ -79,8 +79,8 @@ final class SignInViewController: UIViewController, WKNavigationDelegate, WKUIDe
 
         NSLayoutConstraint.activate([
             bar.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
-            bar.leadingAnchor.constraint(equalTo: view.leadingAnchor),
-            bar.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            bar.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor),   // v1.1.5: clear of the folding iPhone's side strip
+            bar.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor),
             bar.heightAnchor.constraint(equalToConstant: 48),
             back.leadingAnchor.constraint(equalTo: bar.leadingAnchor, constant: 12),
             back.centerYAnchor.constraint(equalTo: bar.centerYAnchor),
@@ -89,12 +89,12 @@ final class SignInViewController: UIViewController, WKNavigationDelegate, WKUIDe
             spinner.trailingAnchor.constraint(equalTo: bar.trailingAnchor, constant: -16),
             spinner.centerYAnchor.constraint(equalTo: bar.centerYAnchor),
             wv.topAnchor.constraint(equalTo: bar.bottomAnchor),
-            wv.leadingAnchor.constraint(equalTo: view.leadingAnchor),
-            wv.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            wv.leadingAnchor.constraint(equalTo: bar.leadingAnchor),
+            wv.trailingAnchor.constraint(equalTo: bar.trailingAnchor),
             wv.bottomAnchor.constraint(equalTo: view.bottomAnchor),
             errorLabel.topAnchor.constraint(equalTo: bar.bottomAnchor),
-            errorLabel.leadingAnchor.constraint(equalTo: view.leadingAnchor),
-            errorLabel.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            errorLabel.leadingAnchor.constraint(equalTo: bar.leadingAnchor),
+            errorLabel.trailingAnchor.constraint(equalTo: bar.trailingAnchor),
             errorLabel.heightAnchor.constraint(greaterThanOrEqualToConstant: 44)
         ])
 

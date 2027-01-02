@@ -1,4 +1,4 @@
-// Point Poacher iPhone app v1.1.4 - AlertsUITests.swift
+// Point Poacher iPhone app v1.1.5 - AlertsUITests.swift
 // Shows real alerts on a simulated iPhone, as a person sees them, and takes their pictures: the question the iPhone asks, the
 // banner on the Home Screen, and the card once an alert is opened.
 import XCTest
@@ -32,29 +32,26 @@ final class AlertsUITests: XCTestCase {
         XCUIDevice.shared.press(.home)
     }
 
+    /// Set once an alert has been seen. No use tapping alerts on a phone that shows none: see the note below.
+    private static var works = false
+
     func testAlertsShow() {
-        continueAfterFailure = true
+        continueAfterFailure = false
         let app = XCUIApplication()
         app.launchArguments = ["-ppAlertsDemo"]
         app.launch()
         let allow = home.buttons["Allow"]
-        // A simulated iPhone that has just been started on iOS 27 needs up to fifteen minutes before its alerts work: a tiny app that did
-        // nothing but ask waited three for its question, and its first alert was then refused ("Source is not authorized"), 2 Jan 2027.
-        // After that they all come at once, ours too. So: a long wait for the question, and several goes at the first alert.
+        // An app put on a simulated iPhone before that iPhone's alert service is up (minutes after it starts, on iOS 27) is never known to
+        // the service: the question comes minutes late, and after a yes every alert is refused, however long one waits ("Source is not
+        // authorized", "local client does not exist": the phone's own log, 2 Jan 2027, with a tiny app that did nothing but ask). Put on again
+        // later, it works at once. So the workflow takes the app off and tries again, up to five times. A real iPhone is long past this.
         XCTAssertTrue(allow.waitForExistence(timeout: 600), "the iPhone never asked about notifications")
         keep("alerts-1-question")
         allow.tap()
         let banner = self.banner
-        var goes = 1
         XCUIDevice.shared.press(.home)
-        while !banner.waitForExistence(timeout: 60) {
-            if goes == 10 { XCTFail("no alert came"); look("alerts-none"); return }
-            goes += 1
-            app.launch()
-            sleep(6)
-            XCUIDevice.shared.press(.home)
-        }
-        print("alerts came at go \(goes)")
+        if !banner.waitForExistence(timeout: 75) { look("alerts-none"); XCTFail("no alert came"); return }
+        AlertsUITests.works = true
         keep("alerts-2-banner")
         banner.swipeDown()
         sleep(3)
@@ -63,7 +60,8 @@ final class AlertsUITests: XCTestCase {
 
     /// v1.1.4: a tap on an alert opens what the alert is about: with the app closed, with the app put away, and a page outside the app.
     /// What the app's own page then shows is checked by the app itself (SelfTest.went) and read by .github/check_selftest.py.
-    func testTapOpens() {
+    func testTapOpens() throws {
+        try XCTSkipUnless(AlertsUITests.works, "no alerts on this phone yet")
         continueAfterFailure = true
         tap("go|lu:1:2", closed: true, "alerts-4-tap-closed")
         tap("go|lu:7:11", closed: false, "alerts-5-tap-away")

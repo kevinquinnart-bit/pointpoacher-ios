@@ -1,4 +1,4 @@
-// Point Poacher iPhone app v1.1.4 - AppViewController.swift
+// Point Poacher iPhone app v1.1.5 - AppViewController.swift
 // The app: one full-screen web view showing https://app.pointpoacher.com, plus the same "NativeApp" bridge the
 // Android app gives the page (MainActivity.kt addJavascriptInterface), so sign-in, account switching and renewal work
 // the same way. Every screen, wording and fix lives on the server, so changes there show here with no new build.
@@ -84,12 +84,14 @@ final class AppViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
         view.addSubview(wv)
         // v1.0.1: the page sits between the status bar and the home bar, as it does between Android's two system bars.
         // Drawn under the status bar (v1.0.0) the sign-in sheet's title ran under the camera cut-out.
+        // v1.1.5: and clear of the sides too. The folding iPhone (iPhone Duo, closed) has its clock, battery and camera in a strip down the
+        // right, and an app made with the iOS 27 tools is drawn under it. On every other iPhone held upright there is nothing at the sides.
         wv.translatesAutoresizingMaskIntoConstraints = false
         NSLayoutConstraint.activate([
             wv.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
             wv.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor),
-            wv.leadingAnchor.constraint(equalTo: view.leadingAnchor),
-            wv.trailingAnchor.constraint(equalTo: view.trailingAnchor)
+            wv.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor),
+            wv.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor)
         ])
         webView = wv
         NotificationCenter.default.addObserver(self, selector: #selector(onResume),

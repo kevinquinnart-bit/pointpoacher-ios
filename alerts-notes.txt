@@ -1,0 +1,60 @@
+    t =   123.39s         Capturing element debug description
+    t =   123.39s     Checking existence of `"NotificationShortLookView" Any`
+    t =   124.04s Collecting debug information to assist test failure triage
+    t =   124.04s     Requesting snapshot of accessibility hierarchy for app with pid 2511
+/Users/runner/work/pointpoacher-ios/pointpoacher-ios/AlertsUITests/AlertsUITests.swift:60: error: -[AlertsUITests.AlertsUITests testTapOpens] : XCTAssertTrue failed - go|lu:1:2: no alert came
+    t =   124.19s Tap "NotificationShortLookView" Any
+    t =   124.19s     Find the "NotificationShortLookView" Any
+    t =   125.76s         Find the "NotificationShortLookView" Any (retry 1)
+    t =   127.28s         Find the "NotificationShortLookView" Any (retry 2)
+    t =   127.69s Requesting snapshot of accessibility hierarchy for app with pid 2511
+/Users/runner/work/pointpoacher-ios/pointpoacher-ios/AlertsUITests/AlertsUITests.swift:61: error: -[AlertsUITests.AlertsUITests testTapOpens] : Failed to tap "NotificationShortLookView" Any: No matches found for first query match sequence: `Descendants matching type Other` -> `Descendants matching type Any` -> `Elements matching predicate '"NotificationShortLookView" IN identifiers'`, given input 
+Possibly caused by runtime issues:
+Automation type mismatch: computed Other from legacy attributes vs Window from modern attribute. Input attributes and values: {
+    "XC_kAXXCAttributeAutomationType" = 2;
+    "XC_kAXXCAttributeElementBaseType" = UIRootSceneWindow;
+    "XC_kAXXCAttributeElementType" = UIRootSceneWindow;
+    "XC_kAXXCAttributeTraits" = 0;
+}
+Automation type mismatch: computed Other from legacy attributes vs Window from modern attribute. Input attributes and values: {
+    "XC_kAXXCAttributeAutomationType" = 2;
+    "XC_kAXXCAttributeElementBaseType" = "_UISystemGestureWindow";
+    "XC_kAXXCAttributeElementType" = "_UISystemGestureWindow";
+    "XC_kAXXCAttributeTraits" = 0;
+}
+Automation type mismatch: computed Other from legacy attributes vs Window from modern attribute. Input attributes and values: {
+    "XC_kAXXCAttributeAutomationType" = 2;
+    "XC_kAXXCAttributeElementBaseType" = "_UIRootWindow";
+    "XC_kAXXCAttributeElementType" = SBRecordingIndicatorAboveBlankingWindow;
+    "XC_kAXXCAttributeTraits" = 0;
+}
+Automation type mismatch: computed Other from legacy attributes vs StatusBar from modern attribute. Input attributes and values: {
+    "XC_kAXXCAttributeAutomationType" = 25;
+    "XC_kAXXCAttributeElementBaseType" = "UIStatusBar_Base";
+    "XC_kAXXCAttributeElementType" = "STUIStatusBar_Wrapper";
+    "XC_kAXXCAttributeTraits" = 0;
+}
+Automation type mismatch: computed Other from legacy attributes vs Icon from modern attribute. Input attributes and values: {
+    "XC_kAXXCAttributeAutomationType" = 44;
+    "XC_kAXXCAttributeElementBaseType" = NSObject;
+    "XC_kAXXCAttributeElementType" = SBWidgetIcon;
+    "XC_kAXXCAttributeTraits" = 0;
+}
+See test report attachments for more detail.
+    t =   127.86s Tear Down
+Test Case '-[AlertsUITests.AlertsUITests testTapOpens]' failed (128.162 seconds).
+Test Suite 'AlertsUITests' failed at 2027-01-02 07:08:03.873.
+	 Executed 2 tests, with 4 failures (0 unexpected) in 336.099 (336.123) seconds
+Test Suite 'AlertsUITests.xctest' failed at 2027-01-02 07:08:03.887.
+	 Executed 2 tests, with 4 failures (0 unexpected) in 336.099 (336.138) seconds
+Test Suite 'Selected tests' failed at 2027-01-02 07:08:03.888.
+	 Executed 2 tests, with 4 failures (0 unexpected) in 336.099 (336.139) seconds
+Test session results, code coverage, and logs:
+	/Users/runner/work/pointpoacher-ios/pointpoacher-ios/alerts.xcresult
+Failing tests:
+	AlertsUITests.testAlertsShow()
+	AlertsUITests.testAlertsShow()
+	AlertsUITests.testTapOpens()
+	AlertsUITests.testTapOpens()
+** TEST EXECUTE FAILED **
+Testing started
